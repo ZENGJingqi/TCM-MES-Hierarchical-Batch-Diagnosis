@@ -7,20 +7,21 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from paired import PROC, TARGET, predictions
+from paired import PROC, TARGET, predictions, stage_comparison
 
 
-def inputs(batches, members):
+def inputs(batches, members, mode="paired"):
     frame = pd.read_csv(batches, dtype={"id": str}, parse_dates=[
         "mes_production_date", "available", "max_assumed_available"])
     frame = frame.set_index("id", drop=False, verify_integrity=True)
-    frame["rates"] = frame["rates"].map(lambda value: sorted(json.loads(value)))
-    frame["source_n"] = frame.rates.map(len)
-    if not frame.source_n.between(1, 3).all():
-        raise ValueError("The study contract requires one to three verified source rates per batch")
-    frame["source_min"] = frame.rates.map(min)
-    frame["source_max"] = frame.rates.map(max)
-    np.testing.assert_allclose(frame.rates.map(np.mean), frame.yam_rate_whole, atol=1e-12, rtol=0)
+    if mode in ("direct", "residual"):
+        frame["rates"] = frame["rates"].map(lambda value: sorted(json.loads(value)))
+        frame["source_n"] = frame.rates.map(len)
+        if not frame.source_n.between(1, 3).all():
+            raise ValueError("The study contract requires one to three verified source rates per batch")
+        frame["source_min"] = frame.rates.map(min)
+        frame["source_max"] = frame.rates.map(max)
+        np.testing.assert_allclose(frame.rates.map(np.mean), frame.yam_rate_whole, atol=1e-12, rtol=0)
     if not frame.max_assumed_available.lt(frame.mes_production_date).all():
         raise ValueError("The QC reference includes ineligible information")
     roles = pd.read_csv(members, dtype={"id": str, "month": str})
@@ -84,9 +85,9 @@ def main():
     parser.add_argument("batches", type=Path)
     parser.add_argument("members", type=Path)
     parser.add_argument("output", type=Path, help="New CSV of aggregate MAE by month/model/seed")
-    parser.add_argument("--mode", choices=["paired", "residual", "direct"], default="paired")
+    parser.add_argument("--mode", choices=["stages", "paired", "residual", "direct"], default="paired")
     args = parser.parse_args()
-    data, roles = inputs(args.batches, args.members)
+    data, roles = inputs(args.batches, args.members, args.mode)
     results = []
     for month, group in roles.groupby("month", sort=True):
         cutoff = pd.Timestamp(month + "-01")
@@ -95,8 +96,9 @@ def main():
                 or not train.mes_production_date.lt(cutoff).all()
                 or not test.mes_production_date.dt.strftime("%Y-%m").eq(month).all()):
             raise ValueError(f"Invalid temporal split at {month}")
-        if args.mode == "paired":
-            models = ((name, 0, v) for name, v in predictions(train, test).items())
+        if args.mode in ("stages", "paired"):
+            compare = stage_comparison if args.mode == "stages" else predictions
+            models = ((name, 0, v) for name, v in compare(train, test).items())
         else:
             from itertools import chain
             models = chain([("QC", 0, test.history)], fitted_models(train, test, args.mode))

@@ -1,7 +1,6 @@
-numpy
-pandas
-openpyxl
-PyMuPDF
-Pillow
-
-# numpy, pandas and openpyxl support the current audits; PyMuPDF and Pillow retain the historical environment requirements.
+numpy==2.4.6
+pandas==3.0.3
+scikit-learn==1.7.0
+threadpoolctl
+torch==2.11.0
+torch-geometric==2.6.1

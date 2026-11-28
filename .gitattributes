@@ -1,6 +1,4 @@
-# Preserve computational source bytes so public SHA-256 matches the local source manifest.
-analysis/current_project/** -text
-analysis/jpa_batch_quality/** text eol=lf
-plotting/** -text
-tools/** -text
-tests/** -text
+* text=auto
+*.py text eol=lf
+*.R text eol=lf
+*.md text eol=lf

@@ -21,35 +21,37 @@ def classify(e):
     during = [Decimal(x[1]) for x in e["reported_pair"]]
     end = [Decimal(x[1]) for x in e["balance_E"]]
     ret = {x[1] for x in e["return_flag"]}
+    if not ret.issubset({"yes", "no"}):
+        raise ValueError("Normalize recorded material returns to 'yes' or 'no'")
     facts = dict(summary_kg=s, detail_kg=d, receipt_kg=r, recorded_balance_A_kg=end_a,
                  recorded_balance_E_kg=end[0] if len(end) == 1 else None,
                  reported_picking_values=";".join(f"{x[1]}kg/{x[2]}%" for x in e["reported_pair"]),
                  return_recorded=";".join(sorted(ret)))
     if not summary or not detail:
-        return None, None, "Q_投料分项不足", facts
+        return None, None, "missing_itemized_input", facts
     # A missing final A is usable only if three sources of whole-batch input
     # agree, the form specifies no returns, and total E and the reported rate agree.
     if not A:
-        if summary == detail == receipts and ret == {"否"} and len(during) == len(e["reject_E"]) == 1:
+        if summary == detail == receipts and ret == {"no"} and len(during) == len(e["reject_E"]) == 1:
             if s > 0 and (100 * during[0] / s).quantize(Decimal(".01"), rounding=ROUND_HALF_UP) == Decimal(e["reported_pair"][0][2]):
-                return s, during[0], "三处投料一致_收粉A缺栏", facts
-        return None, None, "Q_整批分母不足", facts
+                return s, during[0], "three_inputs_agree_final_input_missing", facts
+        return None, None, "missing_whole_lot_denominator", facts
     if len(A) != 1 or end_a <= 0:
-        return None, None, "Q_收粉A不唯一或非正", facts
-    method = "汇总_明细_A一致"
+        return None, None, "invalid_final_input", facts
+    method = "summary_details_and_final_input_agree"
     if summary != detail or s != end_a:
-        if detail and detail == receipts and d == end_a and ret == {"否"} and (
+        if detail and detail == receipts and d == end_a and ret == {"no"} and (
                 {k: 2 * v for k, v in detail.items()} == summary):
-            method = "汇总恰为两倍_逐笔与领取及A一致"
+            method = "doubled_summary_reconciled_to_details_receipts_and_final_input"
         else:
-            suffix = "退料量未闭合" if ret == {"是"} else "投料汇总与收粉A不一致"
-            return None, None, f"Q_{suffix}", facts
+            suffix = "unreconciled_return" if ret == {"yes"} else "input_summary_disagrees_with_final_input"
+            return None, None, suffix, facts
     if len(end) != 1 or not during or end[0] < 0 or end[0] > end_a:
-        return None, None, "Q_整批剔除量不足", facts
+        return None, None, "invalid_whole_lot_discard_mass", facts
     if sum(during) != end[0]:
-        return None, None, "Q_挑选剔除分项与收粉E冲突", facts
+        return None, None, "discard_components_disagree_with_final_mass", facts
     if len(during) > 1:
-        method += "_多段E闭合"
+        method += "_summed_discard_components"
     return end_a, end[0], method, facts
 
 
@@ -72,3 +74,13 @@ def verified_rate_percent(documents):
     if any(classify(doc)[:3] != (mass, discarded, reason) for doc in sheets):
         return None, "discordant charge reconciliation"
     return 100 * discarded / mass, reason
+
+def link_verified_rates(source_lots, rates_by_lot):
+    """Return the equal-lot mean only when every linked lot has a verified rate."""
+    lots = list(source_lots)
+    if len(lots) != len(set(lots)):
+        raise ValueError("Duplicate source lot in a finished batch")
+    values = [rates_by_lot.get(lot) for lot in lots]
+    if not values or any(value is None for value in values):
+        return None
+    return sum(values) / len(values)
