@@ -1,5 +1,6 @@
 # Preserve computational source bytes so public SHA-256 matches the local source manifest.
 analysis/current_project/** -text
+analysis/jpa_batch_quality/** text eol=lf
 plotting/** -text
 tools/** -text
 tests/** -text

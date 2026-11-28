@@ -1,5 +1,5 @@
 {
-  "version": "2026-10-14",
+  "version": "2026-11-28",
   "scripts": [
     {
       "source": "03_当前研究_数字孪生/02_分析代码/重分析_20260820/run_full_reanalysis.R",
@@ -130,6 +130,56 @@
     }
   ],
   "supporting_scripts": [
+    {
+      "released": "analysis/jpa_batch_quality/graph.py",
+      "sha256": "688428e08f4def187785d51bbbf00c6a5cbb0c5cbbec1311287bb5e973ee47b3",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/model.py",
+      "sha256": "6f28181165d3a14a3373ad574328d146515b010d17f5b8c8b048a30f042673a6",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/monthly.py",
+      "sha256": "408356e943ab6b7267a94baf3225bc9ab9d19d6cb79681220b5445f609623520",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/paired.py",
+      "sha256": "49f938e429e270c27aac94f8d325116f0bcf46db2152c670ce5a8d2ad5b5bf0b",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/production_history.py",
+      "sha256": "690b6ebaddb15b504eb16e10a56bfc38e14325b4b2797820dd8b8ff8fab13c67",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/qc_receipt.py",
+      "sha256": "af33514075db9cdf7e818fdea0d0480267d8fd540467ac7fc7e6d1fd2af0622e",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/reliability.py",
+      "sha256": "001d826413ced0851cb647e967c57a132b4d9126000bfd5490c25b267fc7c91e",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/yam_evidence.py",
+      "sha256": "46ee3ea103ff23339c6d3f1486f56de358dbb40d7f6333dcbfb3fd30ae23803c",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "analysis/jpa_batch_quality/stage_summary.R",
+      "sha256": "1fb43c798d1e1eb9d8ba8ccee00e869103b0f3fc8f6890a3012661c50ca8f1c6",
+      "copy": "manuscript analysis source with portable inputs"
+    },
+    {
+      "released": "tests/test_jpa_batch_quality.py",
+      "sha256": "683c1d2a92bf9578a6ddca7021651224b9393e6af58052287b0e161b9cf54770",
+      "copy": "manuscript analysis source with portable inputs"
+    },
     {
       "released": "plotting/reproduce_figures.R",
       "source": "03_当前研究_数字孪生/02_分析代码/当前图件与Word同步_20261005/reproduce_figures.R",

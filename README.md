@@ -1,5 +1,7 @@
 # MES-linked batch reconstruction and information-value comparisons for smart TCM manufacturing
 
+**Current Jianwei Xiaoshi tablet study.** See [analysis code, input contracts and manuscript figure/table map](analysis/jpa_batch_quality/README.md) for the two-strength QC replay, process summaries, verified yam inputs, paired ridge comparisons, historical interval calibration and PC-CGAT edge controls. The sections below document the earlier reconstruction and information-value releases.
+
 Analysis-code repository for MES-linked traditional Chinese medicine (TCM) manufacturing records. The current workflow reconstructs historical batch objects, compares recent quality-history updating with additional process information, and examines temporal applicability and shared upstream sources.
 
 The associated study is in preparation. This repository is not a published article, a deployed manufacturing platform, a validated physical simulator, or evidence of closed-loop production benefit.
@@ -54,4 +56,4 @@ This exclusion also covers the separately prepared SourceData attachment, its pr
 
 Publication citation information will be added after publication. No new license or data-sharing permission is granted by this repository update. See `RUNNING.md` before using any script.
 
-For a version-specific software reference, see `docs/CITATION.md`. The associated manuscript is titled *Distinguishing the predictive contributions of quality-history updating and process features in smart TCM manufacturing using MES-linked batch reconstruction and matched-frequency comparisons*. It remains unpublished; this title identifies the study rather than supplying a journal citation.
+For a version-specific software reference, see [citation information](docs/CITATION.md).

@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-11-28
+
+Added the manuscript-specific receipt and production QC references, stage summaries, source-mass reconciliation, paired correction/refitting comparisons, prior-error interval calibration and PC-CGAT source-link controls. The module provides explicit inputs for authorized local analyses and data-free tests.
+
 ## 2026-10-14
 
 - Added full-QC history, fixed-weight EWMA, matched full-QC residual comparisons and independent verification source. The R fitter and Python verifier match the reviewed local sources without computational edits.

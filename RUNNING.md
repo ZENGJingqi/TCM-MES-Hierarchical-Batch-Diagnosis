@@ -1,5 +1,7 @@
 # Running the current analysis source
 
+For the Jianwei Xiaoshi tablet paper see the [analysis map, input schema and commands](analysis/jpa_batch_quality/README.md). Run `python tests/test_jpa_batch_quality.py` with the documented graph dependencies for a data-free implementation check.
+
 ## Environment and verification
 
 The original analyses used R 4.5.1 and Python scientific packages. Required R packages inferred from the current released source are listed in `R_PACKAGES.md`; Python requirements are in `requirements.txt`. Exact historical environment versions must be checked against an authorized local run's session information. This release does not replace an environment lockfile.

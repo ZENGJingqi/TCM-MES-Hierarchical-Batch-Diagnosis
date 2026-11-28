@@ -1,5 +1,7 @@
 # Citing this code
 
+For the current Jianwei Xiaoshi tablet study, cite the commit linked in the manuscript’s Data and code availability section. Code and input contracts are in `analysis/jpa_batch_quality/`. The October 2026 description below refers to the earlier workflow.
+
 Use the repository URL and the exact commit used for an analysis, not the moving default branch:
 
 ZENGJingqi/TCM-MES-Hierarchical-Batch-Diagnosis. MES-linked batch reconstruction and information-value comparisons for smart TCM manufacturing. Code update, 14 October 2026. https://github.com/ZENGJingqi/TCM-MES-Hierarchical-Batch-Diagnosis

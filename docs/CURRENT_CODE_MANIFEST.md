@@ -1,5 +1,7 @@
 # Current batch reconstruction and information-value code manifest
 
+The November 28 update adds the code in `analysis/jpa_batch_quality/` and its data-free tests. The machine-readable manifest records the released file hashes. The module README maps the code to the revised manuscript.
+
 Seventeen computational source files are copied byte-for-byte from the current project, with source identity rechecked on October 6. No models were refitted for this repository update.
 
 The October 14 update adds the additional QC-history comparisons below. The earlier seventeen scripts remain unchanged; the JSON manifest records separate added-module provenance and all current source hashes.
