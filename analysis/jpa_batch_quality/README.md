@@ -16,10 +16,13 @@ Use Python 3.11 with the packages in [requirements.txt](../../requirements.txt).
 python qc_receipt.py qc.csv receipt_mae.csv
 Rscript stage_summary.R measurements.csv stage_summary.csv weight_bands.csv monthly_ranks.csv
 python monthly.py process_batches.csv process_members.csv stage_mae.csv --mode stages
+python monthly.py original_batches.csv original_members.csv original_mae.csv --mode original
 python monthly.py matched_batches.csv matched_members.csv ridge_mae.csv --mode paired
 python monthly.py matched_batches.csv matched_members.csv graph_direct_mae.csv --mode direct
 python monthly.py matched_batches.csv matched_members.csv graph_residual_mae.csv --mode residual
 ```
+
+Use the original monthly memberships for the 729-batch four-way comparison (`original`). It requires the original yam rate and the weight SD difference. For the six-way comparison of no yam, original rates and verified rates, each with or without the SD difference, use the 503-batch memberships (`paired`). Each included cutoff has at least 60 training and 20 evaluation batches.
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
 

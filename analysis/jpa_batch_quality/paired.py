@@ -23,6 +23,16 @@ def ridge(a, b, columns):
     return b.history + ybar + zt @ beta, ybar, center, scale, use, all_beta
 
 
+def original_rate_comparison(train, test):
+    """Four matched process and material models for the original-rate cohort."""
+    return {
+        "stage_means": ridge(train, test, MEANS)[0],
+        "no_yam": ridge(train, test, PROC)[0],
+        "original_no_dispersion": ridge(train, test, MEANS + ["yam_rate"])[0],
+        "original": ridge(train, test, MEANS + ["yam_rate", "weight_delta_sd_mg"])[0],
+    }
+
+
 def predictions(train, test):
     old_cols = MEANS + ["yam_rate", "weight_delta_sd_mg"]
     new_cols = MEANS + ["yam_rate_whole", "weight_delta_sd_mg"]
@@ -37,7 +47,10 @@ def predictions(train, test):
         "intercept_only": test.history + intercept,
         "half_intercept": test.history + 0.5 * intercept,
         "stage_zero_intercept": stage - intercept,
-        "verified_zero_intercept": verified - intercept,        "QC": test.history, "stage_means": stage,
+        "verified_zero_intercept": verified - intercept,
+        "QC": test.history,
+        "stage_means": stage,
+        "original_no_dispersion": ridge(train, test, MEANS + ["yam_rate"])[0],
         "no_yam": ridge(train, test, PROC)[0], "original": old,
         "fixed_verified": old + slope * (test.yam_rate_whole - test.yam_rate),
         "fixed_clipped": old + slope * (clipped - test.yam_rate),

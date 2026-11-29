@@ -7,13 +7,15 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from paired import PROC, TARGET, predictions, stage_comparison
+from paired import PROC, TARGET, original_rate_comparison, predictions, stage_comparison
 
 
 def inputs(batches, members, mode="paired"):
     frame = pd.read_csv(batches, dtype={"id": str}, parse_dates=[
         "mes_production_date", "available", "max_assumed_available"])
-    frame = frame.set_index("id", drop=False, verify_integrity=True)
+    frame = frame.set_index("id", drop=False)
+    if frame.index.hasnans or not frame.index.is_unique:
+        raise ValueError("Each batch must have a unique, nonmissing id")
     if mode in ("direct", "residual"):
         frame["rates"] = frame["rates"].map(lambda value: sorted(json.loads(value)))
         frame["source_n"] = frame.rates.map(len)
@@ -85,19 +87,21 @@ def main():
     parser.add_argument("batches", type=Path)
     parser.add_argument("members", type=Path)
     parser.add_argument("output", type=Path, help="New CSV of aggregate MAE by month/model/seed")
-    parser.add_argument("--mode", choices=["stages", "paired", "residual", "direct"], default="paired")
+    comparisons = {"stages": stage_comparison, "original": original_rate_comparison,
+                   "paired": predictions}
+    parser.add_argument("--mode", choices=[*comparisons, "residual", "direct"], default="paired")
     args = parser.parse_args()
     data, roles = inputs(args.batches, args.members, args.mode)
     results = []
     for month, group in roles.groupby("month", sort=True):
         cutoff = pd.Timestamp(month + "-01")
         train, test = (data.loc[group.loc[group.role.eq(r), "id"]] for r in ("training", "evaluation"))
-        if (train.empty or test.empty or not train.available.lt(cutoff).all()
+        if (len(train) < 60 or len(test) < 20 or not train.available.lt(cutoff).all()
                 or not train.mes_production_date.lt(cutoff).all()
                 or not test.mes_production_date.dt.strftime("%Y-%m").eq(month).all()):
             raise ValueError(f"Invalid temporal split at {month}")
-        if args.mode in ("stages", "paired"):
-            compare = stage_comparison if args.mode == "stages" else predictions
+        if args.mode in comparisons:
+            compare = comparisons[args.mode]
             models = ((name, 0, v) for name, v in compare(train, test).items())
         else:
             from itertools import chain
