@@ -4,8 +4,8 @@ import numpy as np
 import torch
 from sklearn.preprocessing import StandardScaler
 from torch_geometric.data import Batch, HeteroData
-from model import PCCGATPhase2Model as graph_class
-from paired import PROC
+from analysis.graph_models.model import PCCGATPhase2Model as graph_class
+from analysis.tabular_models.paired import PROC
 
 SEEDS = [7, 19, 43, 71, 101]
 SUMMARY = ["yam_rate_whole", "source_min", "source_max", "source_n"]

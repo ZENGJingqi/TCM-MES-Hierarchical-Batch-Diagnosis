@@ -1,6 +1,17 @@
 # Inputs and usage
 
-Use Python 3.11 with the packages in [requirements.txt](../../requirements.txt). Stage summaries use base R. The fixed-window elastic-net analysis uses the R package `glmnet`. Run the examples from this directory with local input files. All times reported as outcomes or errors are in minutes.
+| Directory | Analysis |
+| --- | --- |
+| [QC history](qc_history/) | Strength-specific receipt-date and production-date references |
+| [Process measurements](process_measurements/) | Stage means, dispersion and within-month associations |
+| [Material traceability](material_traceability/) | Whole-lot mass reconciliation and verified yam rates |
+| [Tabular models](tabular_models/) | Fixed-window elastic nets and matched residual ridge comparisons |
+| [Graph models](graph_models/) | PC-CGAT, graph training, edge removal and same-day reassignment |
+| [Evaluation](evaluation/) | Monthly ranking, interval calibration, coverage and width |
+
+[Monthly model comparisons](monthly.py) runs the matched ridge, tree and graph fits for a common training and evaluation membership.
+
+Use Python 3.11 with the packages in [requirements.txt](../requirements.txt). Stage summaries use base R. The fixed-window elastic-net analysis uses the R package `glmnet`. Run the examples from the repository root with local input files. All times reported as outcomes or errors are in minutes.
 
 | Input | Fields and units |
 | --- | --- |
@@ -13,14 +24,15 @@ Use Python 3.11 with the packages in [requirements.txt](../../requirements.txt).
 | Interval calibration | `past_intervals` takes columns `id,MES_month,score_fit_cutoff,mes_production_date,available,disintegration_time_min` and one `pred_<name>` per model. Pass dates as pandas datetimes and the corresponding model names as a list. |
 
 ```sh
-python qc_receipt.py qc.csv receipt_mae.csv
-Rscript fixed_window_elastic_net.R production_batches.csv fixed_mae.csv
-Rscript stage_summary.R measurements.csv stage_summary.csv weight_bands.csv monthly_ranks.csv
-python monthly.py process_batches.csv process_members.csv stage_mae.csv --mode stages
-python monthly.py original_batches.csv original_members.csv original_mae.csv --mode original
-python monthly.py matched_batches.csv matched_members.csv ridge_mae.csv --mode paired
-python monthly.py matched_batches.csv matched_members.csv graph_direct_mae.csv --mode direct
-python monthly.py matched_batches.csv matched_members.csv graph_residual_mae.csv --mode residual
+python -m analysis.qc_history.qc_receipt qc.csv receipt_mae.csv
+Rscript analysis/tabular_models/fixed_window_elastic_net.R production_batches.csv fixed_mae.csv
+Rscript analysis/process_measurements/stage_summary.R measurements.csv stage_summary.csv weight_bands.csv monthly_ranks.csv
+python -m analysis.monthly process_batches.csv process_members.csv stage_mae.csv --mode stages
+python -m analysis.monthly original_batches.csv original_members.csv original_mae.csv --mode original
+python -m analysis.monthly matched_batches.csv matched_members.csv ridge_mae.csv --mode paired
+python -m analysis.monthly matched_batches.csv matched_members.csv graph_direct_mae.csv --mode direct
+python -m analysis.monthly matched_batches.csv matched_members.csv graph_residual_mae.csv --mode residual
+python -m analysis.evaluation.ranking_and_coverage predictions.csv monthly_reliability.csv B B_new_both
 ```
 
 Use the original monthly memberships for the 729-batch four-way comparison (`original`). It requires the original yam rate and the weight SD difference. For the six-way comparison of no yam, original rates and verified rates, each with or without the SD difference, use the 503-batch memberships (`paired`). Each included cutoff has at least 60 training and 20 evaluation batches.
@@ -28,5 +40,7 @@ Use the original monthly memberships for the 729-batch four-way comparison (`ori
 The fixed-window elastic net takes one row per finished batch, including the training period. Supply ISO dates `mes_production_date,d2_observation_date`, the batch outcome `disintegration_time_min`, and the nine process and six material columns named at the top of the R script. Retain missing measurements. The output gives counts, MAEs and RMSEs for six approaches per window under 0- and 14-day delays. Within each delay, pool MAEs by evaluation count. For pooled RMSE, weight the squared window RMSEs by evaluation count and take the square root (D12).
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
+
+The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Pooled coverage and width use all batches with an estimable interval.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.

@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from paired import PROC, TARGET, original_rate_comparison, predictions, stage_comparison
+from analysis.tabular_models.paired import PROC, TARGET, original_rate_comparison, predictions, stage_comparison
 
 
 def inputs(batches, members, mode="paired"):
@@ -36,11 +36,9 @@ def inputs(batches, members, mode="paired"):
 
 def fitted_models(train, test, mode):
     import torch
-    from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor, HistGradientBoostingRegressor
-    from sklearn.linear_model import Ridge
     from sklearn.preprocessing import StandardScaler
-    from graph import SEEDS, SUMMARY, fit_graph, prepare_graphs
-    from paired import ridge
+    from analysis.graph_models.graph import SEEDS, SUMMARY, fit_graph, prepare_graphs
+    from analysis.tabular_models.comparators import fit_comparators
 
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
@@ -48,23 +46,9 @@ def fitted_models(train, test, mode):
     cols = PROC + SUMMARY
     y = train[TARGET].to_numpy() if direct else (train[TARGET] - train.history).to_numpy()
     offset = 0 if direct else test.history.to_numpy()
+    yield from fit_comparators(train, test, cols, y, offset, direct, SEEDS)
     if direct:
-        cols = cols + ["history"]
-        scaler = StandardScaler().fit(train[cols])
-        x, xt = scaler.transform(train[cols]), scaler.transform(test[cols])
         qc_scale = StandardScaler().fit(train[["history"]])
-        yield "ridge_direct", 0, Ridge(alpha=.1*len(train)).fit(x, y).predict(xt)
-    else:
-        x, xt = train[cols], test[cols]
-        yield "ridge_sources", 0, ridge(train, test, cols)[0]
-        hist = HistGradientBoostingRegressor(max_iter=80, max_leaf_nodes=7, min_samples_leaf=12,
-                                             learning_rate=.05, early_stopping=False, random_state=7)
-        yield "hist_gradient_boosting", 0, offset + hist.fit(x, y).predict(xt)
-    for seed in SEEDS:
-        estimators = [ExtraTreesRegressor] if direct else [ExtraTreesRegressor, RandomForestRegressor]
-        for cls in estimators:
-            trees = cls(n_estimators=160, min_samples_leaf=6, max_features=1.0, n_jobs=1, random_state=seed)
-            yield cls.__name__, seed, offset + trees.fit(x, y).predict(xt)
     for visible in (False, True):
         for seed in SEEDS:
             initial = None
