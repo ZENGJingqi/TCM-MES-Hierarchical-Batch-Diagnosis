@@ -1,6 +1,6 @@
 # Inputs and usage
 
-Use Python 3.11 with the packages in [requirements.txt](../../requirements.txt). Stage summaries use base R. Run the examples from this directory with local input files. All times reported as outcomes or errors are in minutes.
+Use Python 3.11 with the packages in [requirements.txt](../../requirements.txt). Stage summaries use base R. The fixed-window elastic-net analysis uses the R package `glmnet`. Run the examples from this directory with local input files. All times reported as outcomes or errors are in minutes.
 
 | Input | Fields and units |
 | --- | --- |
@@ -14,6 +14,7 @@ Use Python 3.11 with the packages in [requirements.txt](../../requirements.txt).
 
 ```sh
 python qc_receipt.py qc.csv receipt_mae.csv
+Rscript fixed_window_elastic_net.R production_batches.csv fixed_mae.csv
 Rscript stage_summary.R measurements.csv stage_summary.csv weight_bands.csv monthly_ranks.csv
 python monthly.py process_batches.csv process_members.csv stage_mae.csv --mode stages
 python monthly.py original_batches.csv original_members.csv original_mae.csv --mode original
@@ -23,6 +24,8 @@ python monthly.py matched_batches.csv matched_members.csv graph_residual_mae.csv
 ```
 
 Use the original monthly memberships for the 729-batch four-way comparison (`original`). It requires the original yam rate and the weight SD difference. For the six-way comparison of no yam, original rates and verified rates, each with or without the SD difference, use the 503-batch memberships (`paired`). Each included cutoff has at least 60 training and 20 evaluation batches.
+
+The fixed-window elastic net takes one row per finished batch, including the training period. Supply ISO dates `mes_production_date,d2_observation_date`, the batch outcome `disintegration_time_min`, and the nine process and six material columns named at the top of the R script. Retain missing measurements. The output gives counts, MAEs and RMSEs for six approaches per window under 0- and 14-day delays. Within each delay, pool MAEs by evaluation count. For pooled RMSE, weight the squared window RMSEs by evaluation count and take the square root (D12).
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
 
