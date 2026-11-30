@@ -25,6 +25,7 @@ Use Python 3.11 with the packages in [requirements.txt](../requirements.txt). St
 
 ```sh
 python -m analysis.qc_history.qc_receipt qc.csv receipt_mae.csv
+python -m analysis.qc_history.qc_receipt qc.csv receipt_calibration.csv --calibrate
 Rscript analysis/tabular_models/fixed_window_elastic_net.R production_batches.csv fixed_mae.csv
 Rscript analysis/process_measurements/stage_summary.R measurements.csv stage_summary.csv weight_bands.csv monthly_ranks.csv
 python -m analysis.monthly process_batches.csv process_members.csv stage_mae.csv --mode stages
@@ -41,6 +42,8 @@ The fixed-window elastic net takes one row per finished batch, including the tra
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
 
-The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Pooled coverage and width use all batches with an estimable interval.
+The optional receipt calibration (D19) fits a separate ridge slope within each strength at the March–July month openings. Only earlier January–July cohort batches whose last receipt plus 14 days precedes the cutoff enter the fit.
+
+The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. For the two-model comparison in D03 and Fig. S4, use the daily QC prediction and the full verified-rate ridge prediction.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.

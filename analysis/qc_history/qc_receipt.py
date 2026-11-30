@@ -57,10 +57,46 @@ def evaluate(spec, observations, scenario, last_cut=False):
     return rows, members, metrics
 
 
+def calibration(rows):
+    """D19: refit a one-predictor ridge model at each opening, within one strength."""
+    if not rows:
+        return []
+    strength, = {r["strength"] for r in rows}
+    scores = []
+    errors = []
+    for month in range(3, 8):
+        cut = date(2026, month, 1)
+        period = cut.strftime("%Y-%m")
+        train = [r for r in rows if r["last_receipt"] + timedelta(days=14) < cut]
+        test = [r for r in rows if r["month"] == period]
+        if not test:
+            continue
+        if len(train) < 3:
+            raise ValueError(f"Insufficient earlier receipt batches for {strength} at {cut}")
+        xm = mean(r["daily_prediction"] for r in train)
+        ym = mean(r["observed_min"] for r in train)
+        var = sum((r["daily_prediction"] - xm)**2 for r in train)
+        cross = sum((r["daily_prediction"] - xm)*(r["observed_min"] - ym) for r in train)
+        slope = cross / (1.1 * var) if var else 0
+        pairs = [(r["daily_absolute_error"],
+                  abs(ym + slope * (r["daily_prediction"] - xm) - r["observed_min"])) for r in test]
+        errors.extend(pairs)
+        scores.append((period, len(train), pairs))
+    if errors:
+        scores.append(("Mar–Jul", None, errors))
+    result = []
+    for period, n_train, pairs in scores:
+        daily, fitted = map(mean, zip(*pairs))
+        result.append(dict(strength=strength, period=period, n=len(pairs), n_train=n_train,
+                           daily=daily, calibrated=fitted, gain=daily-fitted))
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", type=Path)
     parser.add_argument("aggregate_output", type=Path)
+    parser.add_argument("--calibrate", action="store_true", help="Return the within-strength monthly calibration comparison (D19)")
     args = parser.parse_args()
     by_strength = defaultdict(list)
     with args.observations.open(encoding="utf-8-sig", newline="") as src:
@@ -69,8 +105,8 @@ if __name__ == "__main__":
                 (row["batch"], row["receipt_date"], float(row["disintegration_min"])))
     metrics = []
     for strength, observations in by_strength.items():
-        _, _, summary = evaluate(strength, observations, "first_receipt")
-        metrics.extend(summary)
+        rows, _, summary = evaluate(strength, observations, "first_receipt")
+        metrics.extend(calibration(rows) if args.calibrate else summary)
     if not metrics:
         parser.error("No eligible QC observations")
     with args.aggregate_output.open("x", encoding="utf-8", newline="") as dst:

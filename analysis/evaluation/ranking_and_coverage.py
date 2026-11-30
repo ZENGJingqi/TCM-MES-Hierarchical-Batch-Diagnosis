@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import kendalltau
 
-from analysis.evaluation.reliability import past_intervals
+from analysis.evaluation.reliability import NOMINAL_PERCENT, past_intervals
 
 
 def summarize(intervals):
@@ -23,10 +23,13 @@ def summarize(intervals):
             calibrated = group.loc[group.width_min.notna()]
             n = len(calibrated)
             covered = int(calibrated.covered.sum()) if n else np.nan
+            miss = ((calibrated.lower_min - calibrated.observed_min).clip(lower=0)
+                    + (calibrated.observed_min - calibrated.upper_min).clip(lower=0))
+            score = calibrated.width_min + 200 / (100 - NOMINAL_PERCENT) * miss
             rows.append(dict(configuration=model, scope=period, rank_n=len(group),
                              kendall_tau_b=ranks[period], interval_n=n, covered_n=covered,
                              coverage=covered / n if n else np.nan,
-                             mean_width_min=calibrated.width_min.mean()))
+                             mean_width_min=calibrated.width_min.mean(), mean_interval_score_min=score.mean()))
     return pd.DataFrame(rows)
 
 
