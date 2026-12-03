@@ -47,3 +47,12 @@ The optional receipt calibration (D19) fits a separate ridge slope within each s
 The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. For the two-model comparison in D03 and Fig. S4, use the daily QC prediction and the full verified-rate ridge prediction.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.
+
+### Sensitivity analyses and historical replication
+
+Use the functions in `analysis.evaluation.sensitivity` with audited inputs as described below.
+
+- For D21D and D22 pass a single strength to `receipt_replay(records, start, stop)`. Each observation has a batch key, receipt date and numeric value in minutes. Include prior history. Use inclusive March 1 to June 30 cutoffs separately in each year for the historical comparison. Compare absolute errors of the returned fixed and daily predictions against y. Average errors over batches, including for pooled estimates.
+- D21A uses `production_checks` on the same register as production_history. For each monthly training and evaluation pair pass the matched inputs to `matched_checks`. Supply weighted from `weighted_rate` with verified lot rates and total powder kilograms by lot. The existing monthly runner supplies the full direct and graph models.
+- For D21B pass per-batch absolute errors to `omission_ranges` with month and connected source group. For stochastic models average errors over seeds first. D21C counts distinct lot keys in each split and their intersection.
+- D21E uses `centred_association` on stage changes and recorded times. D21F applies `prediction_range` separately to the recorded times and each model's predictions for the focal batches.

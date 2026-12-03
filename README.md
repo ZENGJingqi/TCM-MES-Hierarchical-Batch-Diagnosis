@@ -11,6 +11,8 @@ Analysis code for the Jianwei Xiaoshi tablet disintegration study. Historical QC
 | Do MES material-to-process edges improve prediction when the input values are held constant? | [PC-CGAT network](analysis/graph_models/model.py) · [Graph construction and edge controls](analysis/graph_models/graph.py) · [Monthly graph and tabular comparisons](analysis/monthly.py) |
 | How wide are intervals based on errors available at assessment? | [Past-only interval calibration](analysis/evaluation/reliability.py) |
 
+The [sensitivity analyses](analysis/evaluation/sensitivity.py) cover alternative QC histories, direct and mass-weighted ridge fits, paired omissions and within-month centring (D21). The same receipt replay supports the cross-year comparison (D22).
+
 ### Prediction models in the paper
 
 | Evaluation batches | Models and comparisons | Code | Results in the supplement |
