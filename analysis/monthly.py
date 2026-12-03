@@ -74,7 +74,11 @@ def main():
     comparisons = {"stages": stage_comparison, "original": original_rate_comparison,
                    "paired": predictions}
     parser.add_argument("--mode", choices=[*comparisons, "residual", "direct"], default="paired")
+    parser.add_argument("--posthoc-dir", type=Path, help="New directory for direct-model day and lot summaries")
     args = parser.parse_args()
+    if args.posthoc_dir and (args.mode != "direct" or args.posthoc_dir.exists()):
+        parser.error("--posthoc-dir requires --mode direct and a new directory")
+    direct_rows = []
     data, roles = inputs(args.batches, args.members, args.mode)
     results = []
     for month, group in roles.groupby("month", sort=True):
@@ -95,6 +99,12 @@ def main():
             if loss.shape != (len(test),) or not np.isfinite(loss).all():
                 raise ValueError("Invalid prediction vector")
             results.append(dict(month=month, model=label, seed=seed, n=len(test), mae_min=loss.mean()))
+            if args.posthoc_dir:
+                direct_rows.append(test[["id", "mes_production_date", "source_n"]].assign(
+                    model=label, seed=seed, outcome=test[TARGET], prediction=np.asarray(values)))
+    if args.posthoc_dir:
+        from analysis.evaluation.batch_contrasts import write_tables
+        write_tables(pd.concat(direct_rows, ignore_index=True), args.posthoc_dir)
     pd.DataFrame(results).to_csv(args.output, index=False, mode="x")
 
 

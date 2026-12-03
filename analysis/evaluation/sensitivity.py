@@ -1,4 +1,4 @@
-"""Historical QC replay and paired sensitivity analyses for worksheet D21."""
+"""Historical QC replay and paired sensitivity analyses for the matched comparisons."""
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge

@@ -1,4 +1,4 @@
-# Fixed-window comparisons for continuous disintegration time (worksheet D12).
+# Fixed-window comparisons for continuous disintegration time (Table S12).
 process_fields <- c(
   "coating_yield_pct", "final_blend_moisture_pct", "coating_mass_balance_pct",
   "compression_yield_pct", "compression_hardness_mean_n", "coated_tablet_weight_mean_g",

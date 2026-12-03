@@ -11,22 +11,26 @@ Analysis code for the Jianwei Xiaoshi tablet disintegration study. Historical QC
 | Do MES material-to-process edges improve prediction when the input values are held constant? | [PC-CGAT network](analysis/graph_models/model.py) · [Graph construction and edge controls](analysis/graph_models/graph.py) · [Monthly graph and tabular comparisons](analysis/monthly.py) |
 | How wide are intervals based on errors available at assessment? | [Past-only interval calibration](analysis/evaluation/reliability.py) |
 
-The [sensitivity analyses](analysis/evaluation/sensitivity.py) cover alternative QC histories, direct and mass-weighted ridge fits, paired omissions and within-month centring (D21). The same receipt replay supports the cross-year comparison (D22).
+The [sensitivity analyses](analysis/evaluation/sensitivity.py) cover alternative QC histories, direct and mass-weighted ridge fits, paired omissions and within-month centring (Tables S10 and S14). The same receipt replay supports the cross-year comparison (Table S7).
 
 ### Prediction models in the paper
 
 | Evaluation batches | Models and comparisons | Code | Results in the supplement |
 | --- | --- | --- | --- |
-| 755 at four production-window openings | Two QC means and four direct elastic nets using process data, material data or their combinations, including a material-missingness control | [Time splits, preprocessing and elastic-net fits in R](analysis/tabular_models/fixed_window_elastic_net.R) | D12 |
-| 744 with process measurements | Residual intercept, recorded stage means and reconstructed stage means | [Stage comparisons](analysis/tabular_models/paired.py) | D01 |
-| 729 with the original yam rate | Four matched ridge models crossing yam and the coating-stage weight SD difference | [Four-way comparison](analysis/tabular_models/paired.py) | D04 |
-| 503 with verified yam rates | Six matched ridge models, fixed-coefficient input substitution, range clipping and refitting | [Matched ridge and correction](analysis/tabular_models/paired.py) | Table S3, Table S4, D04, D08 |
+| 755 at four production-window openings | Two QC means and four direct elastic nets using process data, material data or their combinations, including a material-missingness control | [Time splits, preprocessing and elastic-net fits in R](analysis/tabular_models/fixed_window_elastic_net.R) | Table S12 |
+| 744 with process measurements | Residual intercept, recorded stage means and reconstructed stage means | [Stage comparisons](analysis/tabular_models/paired.py) | Table S9 |
+| 729 with the original yam rate | Four matched ridge models crossing yam and the coating-stage weight SD difference | [Four-way comparison](analysis/tabular_models/paired.py) | Table S3 |
+| 503 with verified yam rates | Six matched ridge models, fixed-coefficient input substitution, range clipping and refitting | [Matched ridge and correction](analysis/tabular_models/paired.py) | Tables S3 and S4 |
 | Same 503, predicting QC residuals | QC reference, ridge, extremely randomized trees, random forest, histogram gradient boosting and PC-CGAT | [Model fits](analysis/monthly.py) | Table S5 |
 | Same 503, directly predicting disintegration time | QC reference, ridge, extremely randomized trees and PC-CGAT with QC as an input | [Direct fits](analysis/monthly.py) | Table S5 |
-| Same 503, testing the yam-to-process link | Connected and cut graphs, with the source summaries either absent or retained at the finished-batch node | [Graph network](analysis/graph_models/model.py) · [Edge controls and training](analysis/graph_models/graph.py) | Table S6, D20 |
+| Same 503, testing the yam-to-process link | Connected and cut graphs, with the source summaries either absent or retained at the finished-batch node | [Graph network](analysis/graph_models/model.py) · [Edge controls and training](analysis/graph_models/graph.py) | Table S6 |
+| Same 503, ranking batches produced on the same day | Concordance with equal weight per pair or per eligible production day | [Same-day ranking](analysis/evaluation/batch_contrasts.py) | Table S16 |
+| Same 503, stratifying by one or two yam lots | Direct prediction errors and the paired edge contrast within each stratum | [Lot-count comparisons](analysis/evaluation/batch_contrasts.py) | Table S17 |
 
 For each graph target, the five monthly splits, five seeds and four graph configurations give 100 fits. In the edge-only graph, cutting the link removes the only route for yam values. Keeping the source summaries at the finished-batch node tests the additional link with those values available in both graphs.
 
-The verified-rate ridge in Table S3 averages the linked lot rates. The residual ridge in Table S5 also uses the lot count, minimum and maximum to match the graph's source information. [Linear and tree comparators](analysis/tabular_models/comparators.py) share monthly cohorts with PC-CGAT. The receipt-date replay includes the [within-strength calibration](analysis/qc_history/qc_receipt.py) in D19. [Ranking and coverage](analysis/evaluation/ranking_and_coverage.py) computes monthly rank, coverage, full width and interval score (D03, Fig. S4).
+Tables S16 and S17 are post hoc analyses of the same direct predictions. The [usage guide](analysis/README.md#post-hoc-comparisons) describes how to compute both from saved predictions without refitting. Only aggregate results are exported.
 
-The [analysis directory](analysis/README.md) lists input fields and commands. The Supplementary Source Data workbook also reports analyses specific to the archived manufacturing records, including process-review dates (D17), restricted exchanges of process measurements (Fig. S2) and training-month omissions (D06). Industrial records, material-lot identifiers and individual predictions are confidential.
+The verified-rate ridge in Table S3 averages the linked lot rates. The residual ridge in Table S5 also uses the lot count, minimum and maximum to match the graph's source information. [Linear and tree comparators](analysis/tabular_models/comparators.py) share monthly cohorts with PC-CGAT. The receipt-date replay includes the [within-strength calibration](analysis/qc_history/qc_receipt.py) in Table S2. [Ranking and coverage](analysis/evaluation/ranking_and_coverage.py) computes monthly rank, coverage, full width and interval score (Table S15, Fig. S5).
+
+The [analysis directory](analysis/README.md) lists input fields and commands. The supplementary files also report analyses specific to the archived manufacturing records, including process-review dates (Table S13), restricted exchanges of process measurements (Fig. S3) and training-month omissions (Fig. S4F). Industrial records, material-lot identifiers and individual predictions are confidential.

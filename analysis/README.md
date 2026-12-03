@@ -38,13 +38,13 @@ python -m analysis.evaluation.ranking_and_coverage predictions.csv monthly_relia
 
 Use the original monthly memberships for the 729-batch four-way comparison (`original`). It requires the original yam rate and the weight SD difference. For the six-way comparison of no yam, original rates and verified rates, each with or without the SD difference, use the 503-batch memberships (`paired`). Each included cutoff has at least 60 training and 20 evaluation batches.
 
-The fixed-window elastic net takes one row per finished batch, including the training period. Supply ISO dates `mes_production_date,d2_observation_date`, the batch outcome `disintegration_time_min`, and the nine process and six material columns named at the top of the R script. Retain missing measurements. The output gives counts, MAEs and RMSEs for six approaches per window under 0- and 14-day delays. Within each delay, pool MAEs by evaluation count. For pooled RMSE, weight the squared window RMSEs by evaluation count and take the square root (D12).
+The fixed-window elastic net takes one row per finished batch, including the training period. Supply ISO dates `mes_production_date,d2_observation_date`, the batch outcome `disintegration_time_min`, and the nine process and six material columns named at the top of the R script. Retain missing measurements. The output gives counts, MAEs and RMSEs for six approaches per window under 0- and 14-day delays. Within each delay, pool MAEs by evaluation count. For pooled RMSE, weight the squared window RMSEs by evaluation count and take the square root (Table S12).
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
 
-The optional receipt calibration (D19) fits a separate ridge slope within each strength at the March–July month openings. Only earlier January–July cohort batches whose last receipt plus 14 days precedes the cutoff enter the fit.
+The optional receipt calibration (Table S2) fits a separate ridge slope within each strength at the March–July month openings. Only earlier January–July cohort batches whose last receipt plus 14 days precedes the cutoff enter the fit.
 
-The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. For the two-model comparison in D03 and Fig. S4, use the daily QC prediction and the full verified-rate ridge prediction.
+The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. For the two-model comparison in Table S15 and Fig. S5, use the daily QC prediction and the full verified-rate ridge prediction.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.
 
@@ -52,7 +52,26 @@ Monthly fits estimate scaling and model parameters on the training batches. For 
 
 Use the functions in `analysis.evaluation.sensitivity` with audited inputs as described below.
 
-- For D21D and D22 pass a single strength to `receipt_replay(records, start, stop)`. Each observation has a batch key, receipt date and numeric value in minutes. Include prior history. Use inclusive March 1 to June 30 cutoffs separately in each year for the historical comparison. Compare absolute errors of the returned fixed and daily predictions against y. Average errors over batches, including for pooled estimates.
-- D21A uses `production_checks` on the same register as production_history. For each monthly training and evaluation pair pass the matched inputs to `matched_checks`. Supply weighted from `weighted_rate` with verified lot rates and total powder kilograms by lot. The existing monthly runner supplies the full direct and graph models.
-- For D21B pass per-batch absolute errors to `omission_ranges` with month and connected source group. For stochastic models average errors over seeds first. D21C counts distinct lot keys in each split and their intersection.
-- D21E uses `centred_association` on stage changes and recorded times. D21F applies `prediction_range` separately to the recorded times and each model's predictions for the focal batches.
+- For Tables S2 and S7, pass a single strength to `receipt_replay(records, start, stop)`. Each observation has a batch key, receipt date and numeric value in minutes. Include prior history. Use inclusive March 1 to June 30 cutoffs separately in each year for the historical comparison. Compare absolute errors of the returned fixed and daily predictions against y. Average errors over batches, including for pooled estimates.
+- Table S10 uses `production_checks` on the same register as production_history. For each monthly training and evaluation pair pass the matched inputs to `matched_checks`. Supply weighted from `weighted_rate` with verified lot rates and total powder kilograms by lot. The existing monthly runner supplies the full direct and graph models.
+- For Table S14, pass per-batch absolute errors to `omission_ranges` with month and connected source group. For stochastic models average errors over seeds first. To check source overlap, count distinct lot keys in each split and their intersection.
+- The within-month analysis uses `centred_association` on stage changes and recorded times. The focal-lot comparison applies `prediction_range` separately to the recorded times and each model's predictions for the focal batches.
+
+### Post hoc comparisons
+
+Run either command from the repository root. Choose a new output directory. The first command uses saved direct predictions. The second computes the same summaries in memory during a direct model run.
+
+```sh
+python -m analysis.evaluation.batch_contrasts direct_predictions.csv results
+python -m analysis.monthly batches.csv members.csv direct_mae.csv --mode direct --posthoc-dir results
+```
+
+The saved input needs one row per batch, model and seed with columns
+`id,mes_production_date,source_n,outcome,model,seed,prediction`. Use an anonymous batch key, ISO production date, count of distinct yam lots (1 or 2), and observed and predicted disintegration times in minutes. Keep predictions unrounded. The original cohort covers March through July 2026. No lot identifiers are required.
+
+Use `QC` and `ridge_direct` with seed 0. The study used seeds 7, 19, 43, 71 and 101 for `ExtraTreesRegressor`, `pc_cgat_edge_only_linked`, `pc_cgat_edge_only_cut`, `pc_cgat_visible_linked` and `pc_cgat_visible_cut`. All models and seeds must cover the same batches.
+
+- **Table S16** (`same_day.csv`). For each day, compare each pair of unequal outcomes once. Correct, tied and reversed predictions score 1, 0.5 and 0. Pair weighting pools eligible pairs. Day weighting averages daily scores over days with eligible pairs. Multiply the output fractions by 100 for percentages. The graph column uses the linked edge-only model. Pairs can share batches.
+- **Table S17** (`lot_count.csv`). Stratify the existing predictions by lot count. Report mean absolute error in minutes for each model. With summaries retained, edge gain equals the cut error minus the linked error before rounding. Positive gains favor retaining the edge. The edge-only contrast also changes which inputs are available.
+
+Both tables average scores over seeds after scoring each seed separately. Pooled rows use the underlying observations across months. No batch predictions are published. Run the synthetic checks with `python -m unittest discover -s tests`.
