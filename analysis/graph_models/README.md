@@ -33,3 +33,15 @@ python -m analysis.monthly matched_batches.csv matched_members.csv residual_with
 [Rewiring](rewiring.py) evaluates the recorded graph and five cyclic reassignments with each of five fitted residual models per month and route. Each reassignment redirects only lot-to-process edges within production date and lot count. Product summaries stay fixed where present. A reassigned edge may carry the same rate. Singleton strata stay unchanged. Unlike the refitted cuts in Fig. 8E–F, this measures sensitivity to changing one path at inference.
 
 `replicates.csv` reports aggregate errors per seed and permutation. In `summary.csv`, delta is rewired minus recorded MAE in minutes, averaged over the 25 combinations. Minimum and maximum give their range. The denominator includes unchanged batches. Mean changed counts batches with different rate vectors per reassignment. Ever changed counts distinct batches affected at least once. The pooled calculation weights batches equally across months. No batch records are exported.
+
+## Direct prediction and uniform attention (Table S18)
+
+Run from the repository root using the same direct-mode batches and monthly memberships, including the semicolon-separated observed_ids used in the residual control.
+
+```sh
+python -m analysis.graph_models.direct_controls batches.csv members.csv direct_summary.csv
+```
+
+Graph uses learned attention. Mean fixes the attention logits at zero in each layer before training. Models with the _visible suffix retain the four original lot summaries at the batch node. The direct target is disintegration time in minutes. The history enters as a feature, so no residual offset is added.
+
+Within each fitted model, five cyclic reassignments preserve production day and lot count. The output compares recorded and reassigned MAE across all batches and concordance across same-day pairs with unequal observed times. Predicted ties score one half. The conditional 95% limits (rank_low and rank_high) refer to recorded minus reassigned concordance on the proportion scale. Multiply by 100 for percentage points. Each of 10,000 draws resamples eligible days with replacement and retains every eligible pair on those days. Model fits and reassignments stay fixed. Apr-Jul pools April through July. Only aggregate statistics are written.

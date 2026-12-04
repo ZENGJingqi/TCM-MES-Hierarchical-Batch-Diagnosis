@@ -39,7 +39,18 @@ def prepare_graphs(train, test, bypass, connected):
                         rates.mean(), rates.std() or 1., bypass, connected) for f in (train, test)]
 
 
-def fit_graph(graphs, target, seed):
+def freeze_uniform_attention(model):
+    """Fix the attention scores, retaining the learned value transformations."""
+    from torch_geometric.nn import GATConv
+    for layer in model.modules():
+        if isinstance(layer, GATConv):
+            if layer.att_edge is not None:
+                raise ValueError("Edge attributes require a separate control")
+            for score in (layer.att_src, layer.att_dst):
+                score.requires_grad_(False).zero_()
+
+
+def fit_graph(graphs, target, seed, *, uniform=False):
     train, test = graphs
     torch.manual_seed(seed)
     model = graph_class(train.metadata(), hidden_channels=32, dropout=0.1)
@@ -49,6 +60,8 @@ def fit_graph(graphs, target, seed):
     digest = hashlib.sha256()
     for p in model.parameters():
         digest.update(p.detach().numpy().tobytes())
+    if uniform:
+        freeze_uniform_attention(model)
     optimizer = torch.optim.Adam(model.parameters(), lr=.001, weight_decay=.0001)
     center, scale = target.mean(), target.std() or 1.
     y = torch.tensor((target - center) / scale, dtype=torch.float32)
@@ -65,7 +78,10 @@ def fit_graph(graphs, target, seed):
         if epoch in (40, 80):
             model.eval()
             with torch.no_grad():
-                checkpoints[epoch] = model(test)["regression_prediction"].numpy().astype(float) * scale + center
+                def predict(graph):
+                    return model(graph)["regression_prediction"].numpy().astype(float) * scale + center
+                checkpoints[epoch] = (np.stack([predict(g) for g in test])
+                                      if isinstance(test, list) else predict(test))
     return checkpoints, digest.hexdigest()
 
 

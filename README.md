@@ -26,6 +26,7 @@ The [sensitivity analyses](analysis/evaluation/sensitivity.py) cover alternative
 | Same 503, predicting QC residuals | QC reference, ridge, extremely randomized trees, random forest, histogram gradient boosting and PC-CGAT | [Model fits](analysis/monthly.py) | Table S5 |
 | Same 503, directly predicting disintegration time | QC reference, ridge, extremely randomized trees and PC-CGAT with QC as an input | [Direct fits](analysis/monthly.py) | Table S5 |
 | Same 503, testing the yam-to-process link | Connected and cut graphs, with the source summaries either absent or retained at the finished-batch node | [Graph network](analysis/graph_models/model.py) · [Edge controls and training](analysis/graph_models/graph.py) | Table S6 |
+| Same 503, direct prediction | Learned versus uniform attention and fixed-fit reassignment within production day and lot count | [Direct controls](analysis/graph_models/direct_controls.py) | Table S18 |
 | Same 503, ranking batches produced on the same day | Concordance with equal weight per pair or per eligible production day | [Same-day ranking](analysis/evaluation/batch_contrasts.py) | Table S16 |
 | Same 503, stratifying by one or two yam lots | Direct prediction errors and the paired edge contrast within each stratum | [Lot-count comparisons](analysis/evaluation/batch_contrasts.py) | Table S17 |
 
