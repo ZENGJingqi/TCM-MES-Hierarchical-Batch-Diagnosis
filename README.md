@@ -1,5 +1,7 @@
 # Interpreting MES-linked batch quality predictions
 
+The [PC-CGAT architecture and controls](analysis/graph_models/README.md) describe how we represent each batch, route individual lot measurements and compare models that retain the same numerical information. [Synthetic graph tests](tests/test_graph_routes.py) check these paths without manufacturing records.
+
 Analysis code for the Jianwei Xiaoshi tablet disintegration study. Historical QC sets the reference for each tablet strength. For the 0.8 g tablets, MES records link process measurements and yam lots to finished batches. Matched predictions separate the effect of correcting a material measurement from the contribution of the verified measurement itself.
 
 | Question | Implementation |
