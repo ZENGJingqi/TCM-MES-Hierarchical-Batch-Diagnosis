@@ -33,6 +33,7 @@ python -m analysis.monthly original_batches.csv original_members.csv original_ma
 python -m analysis.monthly matched_batches.csv matched_members.csv ridge_mae.csv --mode paired
 python -m analysis.monthly matched_batches.csv matched_members.csv graph_direct_mae.csv --mode direct
 python -m analysis.monthly matched_batches.csv matched_members.csv graph_residual_mae.csv --mode residual
+python -m analysis.monthly matched_batches.csv matched_members.csv residual_with_controls.csv --mode residual --rewiring-dir edge_controls
 python -m analysis.evaluation.ranking_and_coverage predictions.csv monthly_reliability.csv B B_new_both
 ```
 

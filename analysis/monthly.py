@@ -11,7 +11,7 @@ from analysis.tabular_models.paired import PROC, TARGET, original_rate_compariso
 
 
 def inputs(batches, members, mode="paired"):
-    frame = pd.read_csv(batches, dtype={"id": str}, parse_dates=[
+    frame = pd.read_csv(batches, dtype={"id": str, "observed_ids": str}, parse_dates=[
         "mes_production_date", "available", "max_assumed_available"])
     frame = frame.set_index("id", drop=False)
     if frame.index.hasnans or not frame.index.is_unique:
@@ -34,7 +34,7 @@ def inputs(batches, members, mode="paired"):
     return frame, roles
 
 
-def fitted_models(train, test, mode):
+def fitted_models(train, test, mode, exchange_rows=None):
     import torch
     from sklearn.preprocessing import StandardScaler
     from analysis.graph_models.graph import SEEDS, SUMMARY, fit_graph, prepare_graphs
@@ -58,12 +58,21 @@ def fitted_models(train, test, mode):
                     for g, frame in zip(graphs, (train, test)):
                         qc = torch.tensor(qc_scale.transform(frame[["history"]]), dtype=torch.float32)
                         g["product"].x = torch.cat([g["product"].x, qc], dim=1) if visible else qc
+                exchange = exchange_rows is not None and connected
+                if exchange:
+                    from analysis.graph_models.rewiring import variants, collect
+                    expanded, flags = variants(test, graphs[1])
+                    graphs = [graphs[0], expanded]
                 points, start = fit_graph(graphs, y, seed)
                 if initial is not None and initial != start:
                     raise ValueError("Paired graph fits began with different weights")
                 initial = start
                 label = "pc_cgat" + ("_visible" if visible else "_edge_only") + ("_linked" if connected else "_cut")
-                yield label, seed, offset + points[80]
+                if exchange:
+                    original = collect(exchange_rows, test, label, seed, points[80], flags)
+                    yield label, seed, original
+                else:
+                    yield label, seed, offset + points[80]
 
 
 def main():
@@ -75,7 +84,12 @@ def main():
                    "paired": predictions}
     parser.add_argument("--mode", choices=[*comparisons, "residual", "direct"], default="paired")
     parser.add_argument("--posthoc-dir", type=Path, help="New directory for direct-model day and lot summaries")
+    parser.add_argument("--rewiring-dir", type=Path, help="New directory for residual edge controls")
     args = parser.parse_args()
+    if args.rewiring_dir and (args.mode != "residual" or args.rewiring_dir.exists()
+                              or args.rewiring_dir.resolve() == args.output.resolve()):
+        parser.error("--rewiring-dir requires --mode residual and a new, separate directory")
+    exchange_rows = [] if args.rewiring_dir else None
     if args.posthoc_dir and (args.mode != "direct" or args.posthoc_dir.exists()):
         parser.error("--posthoc-dir requires --mode direct and a new directory")
     direct_rows = []
@@ -93,7 +107,7 @@ def main():
             models = ((name, 0, v) for name, v in compare(train, test).items())
         else:
             from itertools import chain
-            models = chain([("QC", 0, test.history)], fitted_models(train, test, args.mode))
+            models = chain([("QC", 0, test.history)], fitted_models(train, test, args.mode, exchange_rows))
         for label, seed, values in models:
             loss = np.abs(np.asarray(values) - test[TARGET].to_numpy())
             if loss.shape != (len(test),) or not np.isfinite(loss).all():
@@ -106,6 +120,9 @@ def main():
         from analysis.evaluation.batch_contrasts import write_tables
         write_tables(pd.concat(direct_rows, ignore_index=True), args.posthoc_dir)
     pd.DataFrame(results).to_csv(args.output, index=False, mode="x")
+    if exchange_rows is not None:
+        from analysis.graph_models.rewiring import write_tables
+        write_tables(pd.concat(exchange_rows, ignore_index=True), args.rewiring_dir)
 
 
 if __name__ == "__main__":
