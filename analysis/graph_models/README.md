@@ -22,7 +22,7 @@ Summaries are count, mean, minimum and maximum. In the evaluation cohort each ba
 
 Run `python -m unittest discover -s tests -p "test_graph_routes.py"` from the repository root. These synthetic checks do not estimate performance.
 
-## Fixed-fit controls (Fig. 8D and Table S6)
+## Fixed-fit residual controls (Fig. 8G and Table S6)
 
 Run from the repository root with the [monthly input tables](../README.md). Add a text field `observed_ids` containing distinct, stable pseudonymous lot IDs separated by semicolons, one per rate. Preserve evaluation membership row order within each month for seeded permutations. IDs are used only to audit changes. Keep the input files private.
 
@@ -34,7 +34,7 @@ python -m analysis.monthly matched_batches.csv matched_members.csv residual_with
 
 `replicates.csv` reports aggregate errors per seed and permutation. In `summary.csv`, delta is rewired minus recorded MAE in minutes, averaged over the 25 combinations. Minimum and maximum give their range. The denominator includes unchanged batches. Mean changed counts batches with different rate vectors per reassignment. Ever changed counts distinct batches affected at least once. The pooled calculation weights batches equally across months. No batch records are exported.
 
-## Direct prediction and uniform attention (Table S18)
+## Direct prediction and uniform attention (Fig. 8H and Table S18)
 
 Run from the repository root using the same direct-mode batches and monthly memberships, including the semicolon-separated observed_ids used in the residual control.
 

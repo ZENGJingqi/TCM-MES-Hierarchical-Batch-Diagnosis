@@ -45,7 +45,15 @@ The receipt comparison evaluates batches at first receipt and admits prior batch
 
 The optional receipt calibration (Table S2) fits a separate ridge slope within each strength at the March–July month openings. Only earlier January–July cohort batches whose last receipt plus 14 days precedes the cutoff enter the fit.
 
-The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. For the two-model comparison in Table S15 and Fig. S5, use the daily QC prediction and the full verified-rate ridge prediction.
+The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. Table S15 includes daily QC, the residual ridge with stage means, and the full verified-rate ridge.
+
+### Paired comparisons and same-day ranking
+
+Fig. 8D reports direct same-day concordance (Table S16). Fig. 8E–F use refitted cuts. Fig. 8G uses fixed residual fits and Fig. 8H uses fixed direct fits.
+
+For Fig. S6 and Table S19, call `analysis.evaluation.paired_uncertainty.paired_intervals(dates, losses, comparisons)` with one aligned row per batch. Supply a mapping of model names to absolute errors and a list of (reference, alternative) names. For stochastic models average absolute errors over seeds first. Use first receipt for QC comparisons and production dates for matched manufacturing models. Recompute after filtering to the required months. Day and week resampling retain all batches in a selected cluster and hold predictions fixed.
+
+For Table S20 use the direct monthly splits from `inputs(batches, members, "direct")` and the seeds in graph.py. Call `analysis.tabular_models.neural_controls.neural_prediction(train, test, seed, sets=False)` for the MLP or set `sets=True` for Deep Sets. Use deterministic CPU execution with one thread. For each seed compare every unordered pair with unequal outcomes within production date. Award one point for a concordant order and half for a predicted tie. For the same-lot subset retain pairs with one identical lot ID in both batches. Average scores across pairs, then seeds. Identifiers serve only to define strata.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.
 
