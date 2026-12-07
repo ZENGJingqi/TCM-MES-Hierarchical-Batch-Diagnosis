@@ -55,6 +55,21 @@ For Fig. S6 and Table S19, call `analysis.evaluation.paired_uncertainty.paired_i
 
 For Table S20 use the direct monthly splits from `inputs(batches, members, "direct")` and the seeds in graph.py. Call `analysis.tabular_models.neural_controls.neural_prediction(train, test, seed, sets=False)` for the MLP or set `sets=True` for Deep Sets. Use deterministic CPU execution with one thread. For each seed compare every unordered pair with unequal outcomes within production date. Award one point for a concordant order and half for a predicted tie. For the same-lot subset retain pairs with one identical lot ID in both batches. Average scores across pairs, then seeds. Identifiers serve only to define strata.
 
+### Time gaps and the daily QC median
+
+Use the same 503 evaluation batches and saved direct predictions as in Table S20. Supply one row per batch in `batches` (id, mes_production_date, outcome in minutes, observed_ids as semicolon-separated distinct lot keys). Supply one row per id, model and seed in `predictions`, with a numeric prediction. Use one seed for deterministic models and all five runs for stochastic models. Keep identifiers private.
+
+```python
+from analysis.evaluation.time_gaps import gap_ranking, median_comparison
+
+ranking = gap_ranking(batches, predictions)  # Table S21
+errors = median_comparison(batches, predictions, qc, graph="pc_cgat_edge_only_linked")  # Table S22
+```
+
+For S21 include QC, ridge, extremely randomized trees, MLP, Deep Sets, uniform aggregation and linked PC-CGAT. The same-lot subset requires exactly one identical lot per batch. Equal outcomes count toward totals only. Fractional gaps below two minutes enter the pooled unequal comparison. Each stratum resamples whole eligible production days and weights pairs equally. Concordance is returned as a fraction.
+
+For S22 use the full audited single-strength QC pool (obs and mes_date as dates, target, invalid_observation_before_production). The daily mean and median share the preceding 60 eligible days under the 14-day delay. Supply the linked direct model name as graph. The optional QC model checks the replayed daily mean. Positive gains favor the alternative. Both functions use 10,000 draws with seed 20261207 and keep predictions fixed.
+
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.
 
 ### Sensitivity analyses and historical replication

@@ -29,6 +29,7 @@ The [sensitivity analyses](analysis/evaluation/sensitivity.py) cover alternative
 | Same 503, direct prediction | Learned versus uniform attention and fixed-fit reassignment within production day and lot count | [Direct controls](analysis/graph_models/direct_controls.py) | Table S18 |
 | Same 503, ranking batches produced on the same day | Concordance with equal weight per pair or per eligible production day | [Same-day ranking](analysis/evaluation/batch_contrasts.py) | Table S16 |
 | Same 503, stratifying by one or two yam lots | Direct prediction errors and the paired edge contrast within each stratum | [Lot-count comparisons](analysis/evaluation/batch_contrasts.py) | Table S17 |
+| Same 503, ranking by time gap and comparing QC references | Within-day concordance by observed gap and shared single lot, then paired absolute errors for the daily mean, median and PC-CGAT | [Time gaps and QC median](analysis/evaluation/time_gaps.py) | Tables S21 and S22 |
 
 For each graph target, the five monthly splits, five seeds and four graph configurations give 100 fits. In the edge-only graph, cutting the link removes the only route for yam values. Keeping the source summaries at the finished-batch node tests the additional link with those values available in both graphs.
 
