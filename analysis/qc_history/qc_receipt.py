@@ -5,13 +5,13 @@ from collections import defaultdict
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
 START = date(2026, 1, 1)
 STOP = date(2026, 7, 31)
 
 
-def evaluate(spec, observations, scenario, last_cut=False):
+def evaluate(spec, observations, scenario, last_cut=False, *, include_medians=False):
     grouped = defaultdict(list)
     for key, day, value in observations:
         grouped[key].append((date.fromisoformat(day), float(value)))
@@ -27,7 +27,7 @@ def evaluate(spec, observations, scenario, last_cut=False):
         value = mean(b[3] for b in history)
         members.append(dict(strength=spec, cutoff=cut, history_n=len(history), history_mean=value,
                             history_batches="|".join(b[0] for b in history)))
-        return value, len(history)
+        return value, len(history), median(b[3] for b in history) if include_medians else None
 
     rows = []
     for key, first, last, value, n in batches:
@@ -35,12 +35,14 @@ def evaluate(spec, observations, scenario, last_cut=False):
         if not START <= cut <= STOP:
             continue
         fixed = date(2026, (cut.month-1)//2*2+1, 1)
-        f, nf = predict(fixed)
-        d, nd = predict(cut)
+        f, nf, fixed_median = predict(fixed)
+        d, nd, daily_median = predict(cut)
         rows.append(dict(strength=spec, batch=key, first_receipt=first, last_receipt=last, evaluation_date=cut,
                          month=cut.strftime("%Y-%m"), window_start=fixed, qc_entries=n, observed_min=value,
                          fixed_history_n=nf, daily_history_n=nd, fixed_prediction=f, daily_prediction=d,
                          fixed_absolute_error=abs(f-value), daily_absolute_error=abs(d-value)))
+        if include_medians:
+            rows[-1].update(fixed_median=fixed_median, daily_median=daily_median)
     scopes = {m:[r for r in rows if r["month"] == m] for m in sorted({r["month"] for r in rows})}
     for m in (1,3,5,7):
         scopes[f"window_{(m+1)//2}"] = [r for r in rows if r["window_start"].month == m]

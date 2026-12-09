@@ -1,10 +1,10 @@
-"""Paired changes in MAE conditional on stored predictions (Table S19)."""
+"""Paired changes in mean loss conditional on stored predictions."""
 import numpy as np
 import pandas as pd
 
 
 def paired_intervals(dates, losses, comparisons, draws=10000, seed=20261207):
-    """One row per batch. Average seed-specific absolute errors before use.
+    """One row per batch. Average seed-specific losses before use.
     Each comparison is a pair of column names (reference, alternative).
     Positive differences favor the alternative. All replicates weight batches
     equally within the sampled clusters, retaining their original sizes.
@@ -12,7 +12,7 @@ def paired_intervals(dates, losses, comparisons, draws=10000, seed=20261207):
     days = pd.DatetimeIndex(dates).normalize()
     x = pd.DataFrame(losses).reset_index(drop=True)
     if len(days) != len(x) or days.hasnans or not np.isfinite(x).all().all() or (x < 0).any().any():
-        raise ValueError("Provide aligned dates and complete absolute errors")
+        raise ValueError("Provide aligned dates and complete nonnegative losses")
     diff = np.column_stack([x[a] - x[b] for a, b in comparisons])
     out = pd.DataFrame(comparisons, columns=["reference", "alternative"])
     out["n"] = len(days)

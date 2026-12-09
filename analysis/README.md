@@ -49,9 +49,9 @@ The reliability command reads saved point predictions with the interval-calibrat
 
 ### Paired comparisons and same-day ranking
 
-Fig. 8D reports direct same-day concordance (Table S16). Fig. 8E–F use refitted cuts. Fig. 8G uses fixed residual fits and Fig. 8H uses fixed direct fits.
+Fig. 7D reports direct same-day concordance (Table S16). Fig. 7E–F use refitted cuts. Fig. 7G uses fixed residual fits and Fig. 7H uses fixed direct fits.
 
-For Fig. S6 and Table S19, call `analysis.evaluation.paired_uncertainty.paired_intervals(dates, losses, comparisons)` with one aligned row per batch. Supply a mapping of model names to absolute errors and a list of (reference, alternative) names. For stochastic models average absolute errors over seeds first. Use first receipt for QC comparisons and production dates for matched manufacturing models. Recompute after filtering to the required months. Day and week resampling retain all batches in a selected cluster and hold predictions fixed.
+For Fig. S7 and Table S19, call `analysis.evaluation.paired_uncertainty.paired_intervals(dates, losses, comparisons)` with one aligned row per batch. Supply a mapping of model names to absolute errors and a list of (reference, alternative) names. For stochastic models average absolute errors over seeds first. Use first receipt for QC comparisons and production dates for matched manufacturing models. Recompute after filtering to the required months. Day and week resampling retain all batches in a selected cluster and hold predictions fixed.
 
 For Table S20 use the direct monthly splits from `inputs(batches, members, "direct")` and the seeds in graph.py. Call `analysis.tabular_models.neural_controls.neural_prediction(train, test, seed, sets=False)` for the MLP or set `sets=True` for Deep Sets. Use deterministic CPU execution with one thread. For each seed compare every unordered pair with unequal outcomes within production date. Award one point for a concordant order and half for a predicted tie. For the same-lot subset retain pairs with one identical lot ID in both batches. Average scores across pairs, then seeds. Identifiers serve only to define strata.
 
@@ -69,6 +69,19 @@ errors = median_comparison(batches, predictions, qc, graph="pc_cgat_edge_only_li
 For S21 include QC, ridge, extremely randomized trees, MLP, Deep Sets, uniform aggregation and linked PC-CGAT. The same-lot subset requires exactly one identical lot per batch. Equal outcomes count toward totals only. Fractional gaps below two minutes enter the pooled unequal comparison. Each stratum resamples whole eligible production days and weights pairs equally. Concordance is returned as a fraction.
 
 For S22 use the full audited single-strength QC pool (obs and mes_date as dates, target, invalid_observation_before_production). The daily mean and median share the preceding 60 eligible days under the 14-day delay. Supply the linked direct model name as graph. The optional QC model checks the replayed daily mean. Positive gains favor the alternative. Both functions use 10,000 draws with seed 20261207 and keep predictions fixed.
+
+## QC estimators and production-day errors
+
+```python
+from analysis.evaluation.day_components import receipt_metrics, production_components
+
+receipt = receipt_metrics(strength, observations)
+components, paired = production_components(batches, predictions, qc, graph="PC-CGAT", ridge="Ridge")
+```
+
+For S23 pass each strength separately as (batch key, ISO receipt date, disintegration time in minutes) tuples, including historical records. The first receipt sets the assessment date. The last receipt plus 14 days determines eligibility. Daily and fixed means and medians use identical histories at each cutoff. Bias is predicted minus observed. Positive pooled MAE gains favor the daily median.
+
+For S24 use the March–July 2026 batches, direct predictions and QC pool described for S22. Pass the graph and ridge labels present in predictions. The architecture is in Fig. S2. Each model and seed must cover every batch. The optional QC column checks the replayed daily mean. Observed values are centered on the period mean. Prediction errors are centered on their respective daily means to obtain within-day losses. The squared daily means and squared deviations from those means are averaged over batches and seeds. Their sum equals total mean squared error. RMSE takes the square root after averaging. Positive paired differences favor the graph. All intervals condition on saved predictions.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.
 

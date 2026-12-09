@@ -22,7 +22,7 @@ Summaries are count, mean, minimum and maximum. In the evaluation cohort each ba
 
 Run `python -m unittest discover -s tests -p "test_graph_routes.py"` from the repository root. These synthetic checks do not estimate performance.
 
-## Fixed-fit residual controls (Fig. 8G and Table S6)
+## Fixed-fit residual controls (Fig. 7G and Table S6)
 
 Run from the repository root with the [monthly input tables](../README.md). Add a text field `observed_ids` containing distinct, stable pseudonymous lot IDs separated by semicolons, one per rate. Preserve evaluation membership row order within each month for seeded permutations. IDs are used only to audit changes. Keep the input files private.
 
@@ -30,11 +30,11 @@ Run from the repository root with the [monthly input tables](../README.md). Add 
 python -m analysis.monthly matched_batches.csv matched_members.csv residual_with_controls.csv --mode residual --rewiring-dir edge_controls
 ```
 
-[Rewiring](rewiring.py) evaluates the recorded graph and five cyclic reassignments with each of five fitted residual models per month and route. Each reassignment redirects only lot-to-process edges within production date and lot count. Product summaries stay fixed where present. A reassigned edge may carry the same rate. Singleton strata stay unchanged. Unlike the refitted cuts in Fig. 8E–F, this measures sensitivity to changing one path at inference.
+[Rewiring](rewiring.py) evaluates the recorded graph and five cyclic reassignments with each of five fitted residual models per month and route. Each reassignment redirects only lot-to-process edges within production date and lot count. Product summaries stay fixed where present. A reassigned edge may carry the same rate. Singleton strata stay unchanged. Unlike the refitted cuts in Fig. 7E–F, this measures sensitivity to changing one path at inference.
 
 `replicates.csv` reports aggregate errors per seed and permutation. In `summary.csv`, delta is rewired minus recorded MAE in minutes, averaged over the 25 combinations. Minimum and maximum give their range. The denominator includes unchanged batches. Mean changed counts batches with different rate vectors per reassignment. Ever changed counts distinct batches affected at least once. The pooled calculation weights batches equally across months. No batch records are exported.
 
-## Direct prediction and uniform attention (Fig. 8H and Table S18)
+## Direct prediction and uniform attention (Fig. 7H and Table S18)
 
 Run from the repository root using the same direct-mode batches and monthly memberships, including the semicolon-separated observed_ids used in the residual control.
 
