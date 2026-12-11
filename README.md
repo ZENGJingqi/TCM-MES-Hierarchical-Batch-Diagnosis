@@ -32,6 +32,7 @@ The [sensitivity analyses](analysis/evaluation/sensitivity.py) cover alternative
 | Same 503, ranking by time gap and comparing QC references | Within-day concordance by observed gap and shared single lot, then paired absolute errors for the daily mean, median and PC-CGAT | [Time gaps and QC median](analysis/evaluation/time_gaps.py) | Tables S21 and S22 |
 | Both strengths at first receipt | Fixed and daily QC means and medians, MAE, RMSE, bias and weekly intervals | [QC estimators](analysis/evaluation/day_components.py) | Table S23 |
 | 503 batches on 93 production days | Observed variation, daily mean and within-day prediction errors for the direct models in Fig. 7 and Table 2 | [Production-day decomposition](analysis/evaluation/day_components.py) | Table S24 |
+| Same 503, using the daily QC median | Monthly and pooled errors for all combinations of stage means, weight dispersion and verified yam rate, with zero and fitted residual intercepts | [Median-reference ridge comparison](analysis/tabular_models/median_inputs.py) | Table S25 |
 
 For each graph target, the five monthly splits, five seeds and four graph configurations give 100 fits. In the edge-only graph, cutting the link removes the only route for yam values. Keeping the source summaries at the finished-batch node tests the additional link with those values available in both graphs.
 

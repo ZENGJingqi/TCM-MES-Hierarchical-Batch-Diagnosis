@@ -3,8 +3,10 @@ import numpy as np
 import pandas as pd
 
 
-def daily_reference(production_days, qc, delay_days=14, lookback_days=60):
+def daily_reference(production_days, qc, delay_days=14, lookback_days=60, *, statistic="mean"):
     """Use the full audited register. obs and mes_date are datetime columns."""
+    if statistic not in ("mean", "median"):
+        raise ValueError("Expected mean or median for the daily reference")
     pool = qc.loc[~qc.invalid_observation_before_production & qc.obs.notna()
                   & np.isfinite(qc.target)].copy()
     pool["available"] = pool.obs + pd.Timedelta(days=delay_days)
@@ -15,7 +17,7 @@ def daily_reference(production_days, qc, delay_days=14, lookback_days=60):
             raise ValueError("Insufficient eligible history at the production-day cutoff")
         recent = eligible.loc[eligible.available >= day - pd.Timedelta(days=lookback_days)]
         used = eligible if recent.empty else recent
-        rows.append(dict(mes_production_date=day, history=used.target.mean(),
+        rows.append(dict(mes_production_date=day, history=used.target.agg(statistic),
                          history_n_used=len(used), max_assumed_available=used.available.max()))
     return pd.DataFrame(rows)
 

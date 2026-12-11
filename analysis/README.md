@@ -112,3 +112,19 @@ Use `QC` and `ridge_direct` with seed 0. The study used seeds 7, 19, 43, 71 and 
 - **Table S17** (`lot_count.csv`). Stratify the existing predictions by lot count. Report mean absolute error in minutes for each model. With summaries retained, edge gain equals the cut error minus the linked error before rounding. Positive gains favor retaining the edge. The edge-only contrast also changes which inputs are available.
 
 Both tables average scores over seeds after scoring each seed separately. Pooled rows use the underlying observations across months. No batch predictions are published. Run the synthetic checks with `python -m unittest discover -s tests`.
+
+### QC median and added inputs (Table S25)
+
+From the repository root, supply the audited single-strength QC register and matched cohorts described above. The batch table needs `id`, `mes_production_date`, `available`, `disintegration_time_min`, the five stage means listed in `tabular_models/paired.py`, `weight_delta_sd_mg` and `yam_rate_whole` (percent). Use the original monthly training and evaluation IDs. The batch availability date is the last QC receipt date plus 14 days.
+
+```python
+import pandas as pd
+from analysis.tabular_models.median_inputs import median_input_comparison
+
+batches = pd.read_csv("batches.csv", dtype={"id": str}, parse_dates=["mes_production_date", "available"])
+members = pd.read_csv("members.csv", dtype={"id": str, "month": str})
+qc = pd.read_csv("qc.csv", parse_dates=["obs", "mes_date"])
+mae, counts, intervals = median_input_comparison(batches, members, qc)
+```
+
+For each training and evaluation batch the function recomputes the median using the production-date history rule. The two intercept settings give panels A and B. The yam gain subtracts the full-model MAE from the MAE with stage means and SD difference. Panel C uses the four paired gains, `week_low` and `week_high`, with predictions fixed. The pooled MAE weights batches equally.
