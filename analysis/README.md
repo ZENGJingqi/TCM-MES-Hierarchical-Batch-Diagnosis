@@ -43,32 +43,32 @@ The fixed-window elastic net takes one row per finished batch, including the tra
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
 
-The optional receipt calibration (Table S2) fits a separate ridge slope within each strength at the March–July month openings. Only earlier January–July cohort batches whose last receipt plus 14 days precedes the cutoff enter the fit.
+The optional receipt calibration (Table S3) fits a separate ridge slope within each strength at the March–July month openings. Only earlier January–July cohort batches whose last receipt plus 14 days precedes the cutoff enter the fit.
 
-The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. Table S15 includes daily QC, the residual ridge with stage means, and the full verified-rate ridge.
+The reliability command reads saved point predictions with the interval-calibration fields listed above. Supply the model names after the output filename. Monthly rank uses Kendall's tau-b including batches without an estimable interval. Overall rank weights months equally. Coverage, full width and the 90% interval score use the same batches with estimable intervals. The score adds 20 times the distance outside either bound to the full width. Table S17 includes daily QC, the residual ridge with stage means, and the full verified-rate ridge.
 
 ### Paired comparisons and same-day ranking
 
-Fig. 7D reports direct same-day concordance (Table S16). Fig. 7E–F use refitted cuts. Fig. 7G uses fixed residual fits and Fig. 7H uses fixed direct fits.
+Fig. 7D reports direct same-day concordance (Table S18). Fig. 7E–F use refitted cuts. Fig. 7G uses fixed residual fits and Fig. 7H uses fixed direct fits.
 
-For Fig. S7 and Table S19, call `analysis.evaluation.paired_uncertainty.paired_intervals(dates, losses, comparisons)` with one aligned row per batch. Supply a mapping of model names to absolute errors and a list of (reference, alternative) names. For stochastic models average absolute errors over seeds first. Use first receipt for QC comparisons and production dates for matched manufacturing models. Recompute after filtering to the required months. Day and week resampling retain all batches in a selected cluster and hold predictions fixed.
+For the paired comparisons in Table S7, parts A and B, call `analysis.evaluation.paired_uncertainty.paired_intervals(dates, losses, comparisons)` with one aligned row per batch. Supply a mapping of model names to absolute errors and a list of (reference, alternative) names. For stochastic models average absolute errors over seeds first. Use first receipt for QC comparisons and production dates for matched manufacturing models. Recompute after filtering to the required months. Day and week resampling retain all batches in a selected cluster and hold predictions fixed.
 
-For Table S20 use the direct monthly splits from `inputs(batches, members, "direct")` and the seeds in graph.py. Call `analysis.tabular_models.neural_controls.neural_prediction(train, test, seed, sets=False)` for the MLP or set `sets=True` for Deep Sets. Use deterministic CPU execution with one thread. For each seed compare every unordered pair with unequal outcomes within production date. Award one point for a concordant order and half for a predicted tie. For the same-lot subset retain pairs with one identical lot ID in both batches. Average scores across pairs, then seeds. Identifiers serve only to define strata.
+For the neural comparators in Table S10, part A, use the direct monthly splits from `inputs(batches, members, "direct")` and the seeds in graph.py. Call `analysis.tabular_models.neural_controls.neural_prediction(train, test, seed, sets=False)` for the MLP or set `sets=True` for Deep Sets. Use deterministic CPU execution with one thread. For each seed compare every unordered pair with unequal outcomes within production date. Award one point for a concordant order and half for a predicted tie. For the same-lot subset retain pairs with one identical lot ID in both batches. Average scores across pairs, then seeds. Identifiers serve only to define strata.
 
 ### Time gaps and the daily QC median
 
-Use the same 503 evaluation batches and saved direct predictions as in Table S20. Supply one row per batch in `batches` (id, mes_production_date, outcome in minutes, observed_ids as semicolon-separated distinct lot keys). Supply one row per id, model and seed in `predictions`, with a numeric prediction. Use one seed for deterministic models and all five runs for stochastic models. Keep identifiers private.
+Use the same 503 evaluation batches and saved direct predictions as in Table S10, part A. Supply one row per batch in `batches` (id, mes_production_date, outcome in minutes, observed_ids as semicolon-separated distinct lot keys). Supply one row per id, model and seed in `predictions`, with a numeric prediction. Use one seed for deterministic models and all five runs for stochastic models. Keep identifiers private.
 
 ```python
 from analysis.evaluation.time_gaps import gap_ranking, median_comparison
 
-ranking = gap_ranking(batches, predictions)  # Table S21
-errors = median_comparison(batches, predictions, qc, graph="pc_cgat_edge_only_linked")  # Table S22
+ranking = gap_ranking(batches, predictions)  # Table S11
+errors = median_comparison(batches, predictions, qc, graph="pc_cgat_edge_only_linked")  # Table S7, parts B and C
 ```
 
-For S21 include QC, ridge, extremely randomized trees, MLP, Deep Sets, uniform aggregation and linked PC-CGAT. The same-lot subset requires exactly one identical lot per batch. Equal outcomes count toward totals only. Fractional gaps below two minutes enter the pooled unequal comparison. Each stratum resamples whole eligible production days and weights pairs equally. Concordance is returned as a fraction.
+For Table S11, include QC, ridge, extremely randomized trees, MLP, Deep Sets, uniform aggregation and linked PC-CGAT. The same-lot subset requires exactly one identical lot per batch. Equal outcomes count toward totals only. Fractional gaps below two minutes enter the pooled unequal comparison. Each stratum resamples whole eligible production days and weights pairs equally. Concordance is returned as a fraction.
 
-For S22 use the full audited single-strength QC pool (obs and mes_date as dates, target, invalid_observation_before_production). The daily mean and median share the preceding 60 eligible days under the 14-day delay. Supply the linked direct model name as graph. The optional QC model checks the replayed daily mean. Positive gains favor the alternative. Both functions use 10,000 draws with seed 20261207 and keep predictions fixed.
+For Table S7, parts B and C, use the full audited single-strength QC pool (obs and mes_date as dates, target, invalid_observation_before_production). The daily mean and median share the preceding 60 eligible days under the 14-day delay. Supply the linked direct model name as graph. The optional QC model checks the replayed daily mean. Positive gains favor the alternative. Both functions use 10,000 draws with seed 20261207 and keep predictions fixed.
 
 ## QC estimators and production-day errors
 
@@ -79,9 +79,9 @@ receipt = receipt_metrics(strength, observations)
 components, paired = production_components(batches, predictions, qc, graph="PC-CGAT", ridge="Ridge")
 ```
 
-For S23 pass each strength separately as (batch key, ISO receipt date, disintegration time in minutes) tuples, including historical records. The first receipt sets the assessment date. The last receipt plus 14 days determines eligibility. Daily and fixed means and medians use identical histories at each cutoff. Bias is predicted minus observed. Positive pooled MAE gains favor the daily median.
+For Table S3, pass each strength separately as (batch key, ISO receipt date, disintegration time in minutes) tuples, including historical records. The first receipt sets the assessment date. The last receipt plus 14 days determines eligibility. Daily and fixed means and medians use identical histories at each cutoff. Bias is predicted minus observed. Positive pooled MAE gains favor the daily median.
 
-For S24 use the March–July 2026 batches, direct predictions and QC pool described for S22. Pass the graph and ridge labels present in predictions. The architecture is in Fig. S2. Each model and seed must cover every batch. The optional QC column checks the replayed daily mean. Observed values are centered on the period mean. Prediction errors are centered on their respective daily means to obtain within-day losses. The squared daily means and squared deviations from those means are averaged over batches and seeds. Their sum equals total mean squared error. RMSE takes the square root after averaging. Positive paired differences favor the graph. All intervals condition on saved predictions.
+For Table S8, use the March–July 2026 batches, direct predictions and QC pool described for Table S7, parts B and C. Pass the graph and ridge labels present in predictions. The architecture is in Fig. S2. Each model and seed must cover every batch. The optional QC column checks the replayed daily mean. Observed values are centered on the period mean. Prediction errors are centered on their respective daily means to obtain within-day losses. The squared daily means and squared deviations from those means are averaged over batches and seeds. Their sum equals total mean squared error. RMSE takes the square root after averaging. Positive paired differences favor the graph. All intervals condition on saved predictions.
 
 Monthly fits estimate scaling and model parameters on the training batches. For the visible-source edge control, the two graphs have identical node values and initial weights; only the yam-to-process edges differ. For seeded models, pool monthly MAEs by evaluation count within each seed, then average across seeds.
 
@@ -89,9 +89,9 @@ Monthly fits estimate scaling and model parameters on the training batches. For 
 
 Use the functions in `analysis.evaluation.sensitivity` with audited inputs as described below.
 
-- For Tables S2 and S7, pass a single strength to `receipt_replay(records, start, stop)`. Each observation has a batch key, receipt date and numeric value in minutes. Include prior history. Use inclusive March 1 to June 30 cutoffs separately in each year for the historical comparison. Compare absolute errors of the returned fixed and daily predictions against y. Average errors over batches, including for pooled estimates.
-- Table S10 uses `production_checks` on the same register as production_history. For each monthly training and evaluation pair pass the matched inputs to `matched_checks`. Supply weighted from `weighted_rate` with verified lot rates and total powder kilograms by lot. The existing monthly runner supplies the full direct and graph models.
-- For Table S14, pass per-batch absolute errors to `omission_ranges` with month and connected source group. For stochastic models average errors over seeds first. To check source overlap, count distinct lot keys in each split and their intersection.
+- For the QC mean comparisons in Tables S2 and S3, pass a single strength to `receipt_replay(records, start, stop)`. Each observation has a batch key, receipt date and numeric value in minutes. Include prior history. Use inclusive March 1 to June 30 cutoffs separately in each year for the historical comparison. Compare absolute errors of the returned fixed and daily predictions against y. Average errors over batches, including for pooled estimates.
+- Table S15 uses `production_checks` on the same register as production_history. For each monthly training and evaluation pair pass the matched inputs to `matched_checks`. Supply weighted from `weighted_rate` with verified lot rates and total powder kilograms by lot. The existing monthly runner supplies the full direct and graph models.
+- For Table S16, part B, pass per-batch absolute errors to `omission_ranges` with month and connected source group. For stochastic models average errors over seeds first. To check source overlap, count distinct lot keys in each split and their intersection.
 - The within-month analysis uses `centred_association` on stage changes and recorded times. The focal-lot comparison applies `prediction_range` separately to the recorded times and each model's predictions for the focal batches.
 
 ### Post hoc comparisons
@@ -108,12 +108,12 @@ The saved input needs one row per batch, model and seed with columns
 
 Use `QC` and `ridge_direct` with seed 0. The study used seeds 7, 19, 43, 71 and 101 for `ExtraTreesRegressor`, `pc_cgat_edge_only_linked`, `pc_cgat_edge_only_cut`, `pc_cgat_visible_linked` and `pc_cgat_visible_cut`. All models and seeds must cover the same batches.
 
-- **Table S16** (`same_day.csv`). For each day, compare each pair of unequal outcomes once. Correct, tied and reversed predictions score 1, 0.5 and 0. Pair weighting pools eligible pairs. Day weighting averages daily scores over days with eligible pairs. Multiply the output fractions by 100 for percentages. The graph column uses the linked edge-only model. Pairs can share batches.
-- **Table S17** (`lot_count.csv`). Stratify the existing predictions by lot count. Report mean absolute error in minutes for each model. With summaries retained, edge gain equals the cut error minus the linked error before rounding. Positive gains favor retaining the edge. The edge-only contrast also changes which inputs are available.
+- **Table S18** (`same_day.csv`). For each day, compare each pair of unequal outcomes once. Correct, tied and reversed predictions score 1, 0.5 and 0. Pair weighting pools eligible pairs. Day weighting averages daily scores over days with eligible pairs. Multiply the output fractions by 100 for percentages. The graph column uses the linked edge-only model. Pairs can share batches.
+- **Table S9, part B** (`lot_count.csv`). Stratify the existing predictions by lot count. Report mean absolute error in minutes for each model. With summaries retained, edge gain equals the cut error minus the linked error before rounding. Positive gains favor retaining the edge. The edge-only contrast also changes which inputs are available.
 
 Both tables average scores over seeds after scoring each seed separately. Pooled rows use the underlying observations across months. No batch predictions are published. Run the synthetic checks with `python -m unittest discover -s tests`.
 
-### QC median and added inputs (Table S25)
+### QC median and added inputs (Table S6)
 
 From the repository root, supply the audited single-strength QC register and matched cohorts described above. The batch table needs `id`, `mes_production_date`, `available`, `disintegration_time_min`, the five stage means listed in `tabular_models/paired.py`, `weight_delta_sd_mg` and `yam_rate_whole` (percent). Use the original monthly training and evaluation IDs. The batch availability date is the last QC receipt date plus 14 days.
 

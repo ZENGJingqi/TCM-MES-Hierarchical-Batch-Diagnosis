@@ -1,4 +1,4 @@
-"""Receipt-date QC comparisons and production-day error components (S23-S24)."""
+"""Receipt-date QC comparisons (Table S3) and production-day error components (Table S8)."""
 import numpy as np
 import pandas as pd
 

@@ -1,4 +1,4 @@
-"""Post hoc paired evaluations of saved direct predictions (Tables S21 and S22)."""
+"""Same-day ranking by time gap (Table S11) and paired QC comparisons (Table S7)."""
 import numpy as np
 import pandas as pd
 

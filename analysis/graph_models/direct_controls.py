@@ -1,4 +1,4 @@
-"""Direct lot reassignment and uniform attention controls (Supplementary Table S18)."""
+"""Direct lot reassignment and uniform attention controls (Supplementary Table S19)."""
 import argparse
 from pathlib import Path
 

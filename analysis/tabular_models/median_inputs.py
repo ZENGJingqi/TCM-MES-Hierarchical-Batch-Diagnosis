@@ -1,4 +1,4 @@
-"""Monthly matched residual ridge comparisons against the daily QC median (Table S25)."""
+"""Monthly matched residual ridge comparisons against the daily QC median (Table S6)."""
 import numpy as np
 import pandas as pd
 

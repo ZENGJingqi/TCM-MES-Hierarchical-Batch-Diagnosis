@@ -60,7 +60,7 @@ def evaluate(spec, observations, scenario, last_cut=False, *, include_medians=Fa
 
 
 def calibration(rows):
-    """Table S2: refit a one-predictor ridge model at each opening, within one strength."""
+    """Table S3: refit a one-predictor ridge model at each opening, within one strength."""
     if not rows:
         return []
     strength, = {r["strength"] for r in rows}
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", type=Path)
     parser.add_argument("aggregate_output", type=Path)
-    parser.add_argument("--calibrate", action="store_true", help="Return the within-strength monthly calibration comparison (Table S2)")
+    parser.add_argument("--calibrate", action="store_true", help="Return the within-strength monthly calibration comparison (Table S3)")
     args = parser.parse_args()
     by_strength = defaultdict(list)
     with args.observations.open(encoding="utf-8-sig", newline="") as src:
