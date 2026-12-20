@@ -130,3 +130,35 @@ mae, counts, intervals = median_input_comparison(batches, members, qc)
 ```
 
 For each training and evaluation batch the function recomputes the median using the production-date history rule. The two intercept settings give panels A and B. The yam gain subtracts the full-model MAE from the MAE with stage means and SD difference. Panel C uses the four paired gains, `week_low` and `week_high`, with predictions fixed. The pooled MAE weights batches equally.
+
+## Rate verification on the same lots (Table S20)
+
+Run the [recorded-rate screen](material_traceability/README.md) first. Pass its observed yam links, the full production cohort, the verified lot percentages and the complete-input batch IDs. See the [lot analysis notes](material_traceability/README.md#paired-lot-comparison-table-s20) for definitions, sort order and resampling.
+
+```sh
+python -m analysis.material_traceability.paired_lot_association production_batches.csv screen/yam_links.csv verified_lots.csv complete_ids.csv lot_results
+```
+
+## Whole-minute predictions (Table S21 and Table 2)
+
+```sh
+python -m analysis.evaluation.rounding evaluation.csv direct_predictions.csv qc_pool.csv rounding_results
+```
+
+Use the 503 matched batches. The command reads three local CSVs and writes only summaries to a new directory. It uses the QC history and direct prediction conventions of Tables S7 and S8.
+
+| File | Columns |
+| --- | --- |
+| evaluation.csv | `id,mes_production_date,outcome`. One row per finished batch. Preserve fractional observed minutes. |
+| direct_predictions.csv | `id,model,seed,prediction`. One unrounded prediction in minutes for every batch, model and seed. Use `Ridge regression` (seed 0), then `Extra trees`, `MLP`, `Deep Sets`, `Uniform graph` and `PC-CGAT` (each with seeds 7, 19, 43, 71 and 101). |
+| qc_pool.csv | Full 0.8 g historical register with `obs` (last sample receipt), `mes_date` (production date if known), `target` (batch time in minutes) and `invalid_observation_before_production` (True or False). Use ISO dates. |
+
+[Daily replay](evaluation/sensitivity.py) computes the mean, median and exponentially weighted mean on the same 60-day history. An observation enters when its last receipt plus 14 days precedes production by 1 to 60 days. The weighted mean has a 14-day half-life. Exclude invalid sequences and any known production date on or after the assessment date. Supply the entire register because the shared replay also checks the 7- and 21-day delay scenarios.
+
+[Scoring](evaluation/rounding.py) rounds predictions half up, computes the absolute error for each seed against the unchanged observation, then averages errors within batch. All methods use the same batches and fixed predictions. The [paired intervals](evaluation/paired_uncertainty.py) use 10,000 draws of calendar weeks (Monday to Sunday, seed 20261207), retaining partial weeks and weighting batches equally.
+
+- `references.csv` gives Table S21A. The median column is blank if the daily median varies within a month. Counts refer to predictions after rounding the means.
+- `pooled.csv` gives S21B. Gain equals original minus rounded MAE. The second contrast is rounded MAE minus the original daily median MAE.
+- `monthly.csv` gives S21C in long format. `table2.csv` gives the unrounded MAE of each comparator minus that of direct PC-CGAT and the paired weekly bounds.
+
+Run `python -m unittest discover -s tests` for synthetic checks without access to production records.

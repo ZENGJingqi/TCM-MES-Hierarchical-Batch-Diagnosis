@@ -26,6 +26,18 @@ Four filled lots contributed seven links to five April–May 2025 batches. Remov
 
 The lot-only bootstrap uses 2,000 draws. The joint bootstrap samples finished batches within production month and then source lots 1,200 times. Every link from a sampled batch receives its common multiplicity. To reproduce the seeded intervals, preserve the original sort order of the batch and lot keys when assigning anonymous identifiers. The joint draw order is extract, Chenpi, then yam. The partial correlation is 0.171. The respective 95% intervals are 0.052 to 0.287 and −0.009 to 0.274.
 
+## Paired lot comparison (Table S20)
+
+[Paired analysis](paired_lot_association.py) compares the original and verified rates on one set of lots. The earlier 231-lot estimate uses a different population. See the [command](../README.md#rate-verification-on-the-same-lots-table-s20).
+
+- Use all 1,477 production batches with the binary flag defined above, and the screened `yam_links.csv` with one observed `value` in percent per distinct `id,lot` pair.
+- Supply `verified_lots.csv` with unique `lot,verified_rate_pct` from whole-lot evidence. Keep full precision. Only the 124 verified lots with links enter the analysis. The coverage count of changed rates uses an absolute difference greater than 0.00005 percentage points.
+- `complete_ids.csv` contains one `id` per batch in the intersection of 729 measurement-eligible and 668 fully verified batches. This includes 155 training-only and 503 evaluation batches. Check eligibility against the full lot register before preparing the list. The screened links omit unrecorded lots.
+
+`coverage.csv` describes both populations. The linked analysis includes 800 links from 686 batches with at least one verified lot. The complete-input analysis uses 770 links from 658 batches. Both keep all finished batches in the monthly background. `associations.csv` reports each correlation and the paired changes, including a sensitivity analysis that rounds verified percentages to four decimals before ranking. Monthly background proportions are rounded to 13 decimals at the lot level to keep numerical ties.
+
+For each population, initialize the generator with seed 20261220. Draw 10,000 lot samples followed by 10,000 joint samples. For each joint draw, sample batches with replacement within each contributing month, keeping all links of every sampled batch together. Recompute the background with one focal copy removed. Sample lots with replacement from the same full list, dropping any sampled lot with no retained links on both sides of the comparison. Calculate differences within each draw before taking percentile bounds. To reproduce seeded draws, preserve the original lexicographic order when assigning anonymous batch and lot keys.
+
 ## Prediction cohorts
 
 | Comparison | Handling of the same five historical batches |
