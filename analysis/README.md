@@ -4,7 +4,7 @@
 | --- | --- |
 | [QC history](qc_history/) | Strength-specific receipt-date and production-date references |
 | [Process measurements](process_measurements/) | Stage means, dispersion and within-month associations |
-| [Material traceability](material_traceability/) | Whole-lot mass reconciliation and verified yam rates |
+| [Material traceability](material_traceability/README.md) | Historical fills, observed coverage, shared lots, month-adjusted association and whole-lot verification |
 | [Tabular models](tabular_models/) | Fixed-window elastic nets and matched residual ridge comparisons |
 | [Graph models](graph_models/) | PC-CGAT, graph training, edge removal and same-day reassignment |
 | [Evaluation](evaluation/) | Monthly ranking, interval calibration, coverage and width |
@@ -26,10 +26,12 @@ Use Python 3.11 with the packages in [requirements.txt](../requirements.txt). St
 ```sh
 python -m analysis.qc_history.qc_receipt qc.csv receipt_mae.csv
 python -m analysis.qc_history.qc_receipt qc.csv receipt_calibration.csv --calibrate
-Rscript analysis/tabular_models/fixed_window_elastic_net.R production_batches.csv fixed_mae.csv
+python -m analysis.material_traceability.recorded_rates production_batches.csv links.csv lots.csv register.csv screen
+Rscript analysis/material_traceability/lot_association.R production_batches.csv screen association.csv
+Rscript analysis/tabular_models/fixed_window_elastic_net.R production_batches.csv screen/batch_rates.csv fixed_mae.csv
 Rscript analysis/process_measurements/stage_summary.R measurements.csv stage_summary.csv weight_bands.csv monthly_ranks.csv
 python -m analysis.monthly process_batches.csv process_members.csv stage_mae.csv --mode stages
-python -m analysis.monthly original_batches.csv original_members.csv original_mae.csv --mode original
+python -m analysis.monthly original_batches.csv original_members.csv original_mae.csv --mode original --yam-audit screen/batch_rates.csv
 python -m analysis.monthly matched_batches.csv matched_members.csv ridge_mae.csv --mode paired
 python -m analysis.monthly matched_batches.csv matched_members.csv graph_direct_mae.csv --mode direct
 python -m analysis.monthly matched_batches.csv matched_members.csv graph_residual_mae.csv --mode residual
@@ -37,9 +39,9 @@ python -m analysis.monthly matched_batches.csv matched_members.csv residual_with
 python -m analysis.evaluation.ranking_and_coverage predictions.csv monthly_reliability.csv B B_new_both
 ```
 
-Use the original monthly memberships for the 729-batch four-way comparison (`original`). It requires the original yam rate and the weight SD difference. For the six-way comparison of no yam, original rates and verified rates, each with or without the SD difference, use the 503-batch memberships (`paired`). Each included cutoff has at least 60 training and 20 evaluation batches.
+For Table S4A, supply the original monthly memberships and the [recorded-rate audit](material_traceability/README.md). The runner replaces any legacy yam column with the screened rates and excludes the same five historical training batches from all four models. The evaluation rows and daily QC histories stay fixed. The output includes monthly training counts and batch-weighted pooled MAEs. For Table S4B, use the separate 503-batch memberships (`paired`), with the original and verified rates. Each eligible month has at least 60 training and 20 evaluation batches.
 
-The fixed-window elastic net takes one row per finished batch, including the training period. Supply ISO dates `mes_production_date,d2_observation_date`, the batch outcome `disintegration_time_min`, and the nine process and six material columns named at the top of the R script. Retain missing measurements. The output gives counts, MAEs and RMSEs for six approaches per window under 0- and 14-day delays. Within each delay, pool MAEs by evaluation count. For pooled RMSE, weight the squared window RMSEs by evaluation count and take the square root (Table S12).
+The fixed-window elastic net (Table S12B) takes one row per finished batch, including the training period. Supply matching anonymous `id` values, ISO dates `mes_production_date,d2_observation_date`, the outcome `disintegration_time_min` and the nine process and six material fields listed in the R script. Apply the screen before creating missingness indicators. The output gives each window and pooled errors under 0- and 14-day delays. Pool MAEs by evaluation count. For pooled RMSE, weight squared window RMSEs by evaluation count and take the square root. See [material inputs and checks](material_traceability/README.md).
 
 The receipt comparison evaluates batches at first receipt and admits prior batch outcomes using last receipt plus the assumed 14-day delay. Fixed references use the opening of each two-month window; daily references use the same look-back rule at each assessment. July forms the final window.
 

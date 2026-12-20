@@ -8,6 +8,7 @@ Analysis code for the Jianwei Xiaoshi tablet disintegration study. Historical QC
 | --- | --- |
 | How does the QC reference change with the assessment date? | [Production-day reference and fixed windows](analysis/qc_history/production_history.py) · [Receipt-date comparison within each strength](analysis/qc_history/qc_receipt.py) |
 | Do process measurements distinguish batches made in the same month? | [Stage means, within-batch dispersion and monthly rank correlations](analysis/process_measurements/stage_summary.R) · [Comparison of recorded and reconstructed stage means](analysis/tabular_models/paired.py) |
+| Which material records contain observed values? | [Source register, lot sharing and monthly coverage](analysis/material_traceability/recorded_rates.py) (Figs. 1E–F and 5A) · [Month-adjusted lot association and resampling](analysis/material_traceability/lot_association.R) (Section 3.5) |
 | Which yam sorting rates can be traced to a whole-lot charge? | [Mass reconciliation and aggregation across linked source lots](analysis/material_traceability/yam_evidence.py) |
 | How much changes when the denominator is corrected or the verified rate is added? | [Fixed-coefficient correction, range clipping and matched ridge refits](analysis/tabular_models/paired.py) |
 | Do MES material-to-process edges improve prediction when the input values are held constant? | [PC-CGAT network](analysis/graph_models/model.py) · [Graph construction and edge controls](analysis/graph_models/graph.py) · [Monthly graph and tabular comparisons](analysis/monthly.py) |
@@ -19,9 +20,9 @@ Table S1 reports stage measurements and their rank correlations with disintegrat
 
 | Evaluation batches | Models and comparisons | Code | Results in the supplement |
 | --- | --- | --- | --- |
-| 755 across four production windows | Two QC means and four direct elastic nets using process data, material data or their combinations, including a material-missingness control | [Time splits, preprocessing and elastic-net fits in R](analysis/tabular_models/fixed_window_elastic_net.R) | Table S12 |
+| 755 across four production windows | Two QC means and four elastic nets. Retain the five historical batches, treating their filled rates as missing before fitting each training split. | [Time splits, preprocessing and elastic-net fits in R](analysis/tabular_models/fixed_window_elastic_net.R) | Table S12, part B |
 | 744 with process measurements | Residual intercept, recorded stage means and reconstructed stage means | [Stage comparisons](analysis/tabular_models/paired.py) | Table S14 |
-| 729 with the original yam rate | Four matched ridge models crossing yam and the coating-stage weight SD difference | [Four-way comparison](analysis/tabular_models/paired.py) | Table S4, part A |
+| 729 with the original yam rate | Exclude the same five training batches from all four models. Compare yam rate and the weight SD difference on identical evaluation batches. | [Monthly eligibility and pooling](analysis/monthly.py) · [Four ridge models](analysis/tabular_models/paired.py) | Table S4, part A |
 | 503 with verified yam rates | Six matched ridge models, fixed-coefficient input substitution, range clipping and refitting | [Matched ridge and correction](analysis/tabular_models/paired.py) | Table S4, part B, and Table S5 |
 | Same 503, predicting QC residuals | QC reference, ridge, extremely randomized trees, random forest, histogram gradient boosting and PC-CGAT | [Model fits](analysis/monthly.py) | Table S10, part B |
 | Same 503, directly predicting disintegration time | QC reference, ridge, extremely randomized trees, MLP, Deep Sets, uniform aggregation and PC-CGAT | [Direct fits](analysis/monthly.py) · [Neural comparators](analysis/tabular_models/neural_controls.py) · [Graph controls](analysis/graph_models/direct_controls.py) | Table S10, part A |
@@ -37,6 +38,8 @@ Table S1 reports stage measurements and their rank correlations with disintegrat
 For each graph target, the five monthly splits, five seeds and four graph configurations give 100 fits. In the edge-only graph, cutting the link removes the only route for yam values. Keeping the source summaries at the finished-batch node tests the additional link with those values available in both graphs.
 
 The [usage guide](analysis/README.md#post-hoc-comparisons) explains how to calculate same-day ranking (Table S18) and errors by yam lot count (Table S9, part B) from the same saved direct predictions. Both analyses export aggregate results.
+
+The [recorded-rate screen](analysis/material_traceability/README.md) distinguishes historical mean fills from rates computed with an incorrect denominator. The first affects which records count as observations. The second motivates the paired comparisons in 503 batches. None of the historical fills entered training or evaluation for those comparisons.
 
 Table S13 shows the monthly residual intercept. The verified-rate ridge in Table S4, part B, averages the linked lot rates. The residual ridge in Table S10, part B, also uses the lot count, minimum and maximum to match the graph's source information. [Linear and tree comparators](analysis/tabular_models/comparators.py) share monthly cohorts with PC-CGAT. The receipt-date replay includes the [within-strength calibration](analysis/qc_history/qc_receipt.py) in Table S3. [Ranking and coverage](analysis/evaluation/ranking_and_coverage.py) computes monthly rank, coverage, full width and interval score (Table S17, Fig. S6).
 

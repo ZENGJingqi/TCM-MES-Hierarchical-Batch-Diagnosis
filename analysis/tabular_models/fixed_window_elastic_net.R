@@ -50,7 +50,27 @@ fit_window <- function(train, test, fields) {
   as.numeric(predict(fit(x$train, train$disintegration_time_min), newx = x$test, s = selected))
 }
 
-compare_windows <- function(batches, delay_days = 14L) {
+apply_yam_audit <- function(batches, audit) {
+  stopifnot(all(c("id", "yam_rate", "had_fill") %in% names(audit)),
+            "id" %in% names(batches), !anyNA(batches$id), !anyNA(audit$id),
+            !anyDuplicated(batches$id), !anyDuplicated(audit$id),
+            all(audit$had_fill %in% 0:1))
+  idx <- match(batches$id, audit$id)
+  if (anyNA(idx)) stop("Missing rate audit for a production batch")
+  affected <- audit$had_fill[idx] == 1L
+  if (any(!is.na(audit$yam_rate[idx][affected]))) stop("Unmasked historical rate")
+  # Retain all rows. Use the original matrix precision for non-imputed values.
+  x <- batches$yam_rejected_material_rate_pct
+  if (is.null(x) || !isTRUE(all.equal(x[!affected], audit$yam_rate[idx][!affected],
+                                       tolerance = 1e-10, scale = 1, check.attributes = FALSE))) {
+    stop("Material inputs disagree with the recorded-rate screen")
+  }
+  batches$yam_rejected_material_rate_pct[affected] <- NA_real_
+  batches
+}
+
+compare_windows <- function(batches, audit, delay_days = 14L) {
+  batches <- apply_yam_audit(batches, audit)
   stopifnot(all(is.finite(batches$disintegration_time_min)), length(delay_days) == 1L,
             is.finite(delay_days), delay_days >= 0)
   batches$mes_production_date <- as.Date(batches$mes_production_date)
@@ -79,14 +99,22 @@ compare_windows <- function(batches, delay_days = 14L) {
         n = nrow(test), mae_min = mean(abs(error)), rmse_min = sqrt(mean(error^2)))
     }
   }
-  do.call(rbind, rows)
+  by_window <- do.call(rbind, rows)
+  pooled <- lapply(unique(by_window$model), function(label) {
+    d <- by_window[by_window$model == label, ]
+    data.frame(delay_days = delay_days, window = "pooled", model = label, n = sum(d$n),
+               mae_min = weighted.mean(d$mae_min, d$n),
+               rmse_min = sqrt(weighted.mean(d$rmse_min^2, d$n)))
+  })
+  rbind(by_window, do.call(rbind, pooled))
 }
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  if (length(args) != 2L) stop("Usage: Rscript fixed_window_elastic_net.R batches.csv output.csv")
-  if (file.exists(args[2])) stop("Output already exists")
-  batches <- read.csv(args[1], na.strings = c("", "NA"))
-  result <- rbind(compare_windows(batches, 0L), compare_windows(batches, 14L))
-  write.csv(result, args[2], row.names = FALSE)
+  if (length(args) != 3L) stop("Usage: Rscript fixed_window_elastic_net.R batches.csv batch_rates.csv output.csv")
+  if (file.exists(args[3])) stop("Output already exists")
+  batches <- read.csv(args[1], colClasses = c(id = "character"), na.strings = c("", "NA"))
+  audit <- read.csv(args[2], colClasses = c(id = "character"), na.strings = c("", "NA"))
+  result <- rbind(compare_windows(batches, audit, 0L), compare_windows(batches, audit, 14L))
+  write.csv(result, args[3], row.names = FALSE)
 }

@@ -34,6 +34,36 @@ def inputs(batches, members, mode="paired"):
     return frame, roles
 
 
+def recorded_members(frame, roles, audit):
+    """Apply one eligibility rule to all four arms, leaving QC histories intact."""
+    if audit.id.isna().any() or not audit.id.is_unique or not audit.had_fill.isin([0, 1]).all():
+        raise ValueError("Invalid yam audit keys or flags")
+    rates = audit.set_index("id")
+    if not roles.id.isin(rates.index).all() or not roles.id.isin(frame.index).all():
+        raise ValueError("Missing batch or rate audit for a split member")
+    if rates.loc[rates.had_fill.eq(1), "yam_rate"].notna().any():
+        raise ValueError("A historical fill survived the source screen")
+    affected = roles.id.isin(rates.index[rates.had_fill.eq(1)])
+    if (affected & roles.role.eq("evaluation")).any():
+        raise ValueError("A filled rate affects evaluation; do not change the evaluation cohort")
+    keep = roles.loc[~affected].copy()
+    if not np.isfinite(rates.loc[keep.id, "yam_rate"]).all():
+        raise ValueError("The four-way comparison requires recorded rates")
+    return frame.assign(yam_rate=rates.yam_rate), keep
+
+
+def original_summary(results):
+    """Weight monthly errors by evaluation size, keeping training counts separate."""
+    monthly = pd.DataFrame(results)
+    pooled = []
+    for label, part in monthly.groupby("model", sort=False):
+        pooled.append(dict(month="pooled", model=label, seed=0, n=part.n.sum(),
+                           mae_min=np.average(part.mae_min, weights=part.n), train_n=None))
+    out = pd.concat([monthly, pd.DataFrame(pooled)], ignore_index=True)
+    out["train_n"] = out.train_n.astype("Int64")
+    return out
+
+
 def fitted_models(train, test, mode, exchange_rows=None):
     import torch
     from sklearn.preprocessing import StandardScaler
@@ -83,9 +113,12 @@ def main():
     comparisons = {"stages": stage_comparison, "original": original_rate_comparison,
                    "paired": predictions}
     parser.add_argument("--mode", choices=[*comparisons, "residual", "direct"], default="paired")
+    parser.add_argument("--yam-audit", type=Path, help="batch_rates.csv from recorded_rates (original mode only)")
     parser.add_argument("--posthoc-dir", type=Path, help="New directory for direct-model day and lot summaries")
     parser.add_argument("--rewiring-dir", type=Path, help="New directory for residual edge controls")
     args = parser.parse_args()
+    if (args.mode == "original") != (args.yam_audit is not None):
+        parser.error("--mode original requires --yam-audit, which is specific to this comparison")
     if args.rewiring_dir and (args.mode != "residual" or args.rewiring_dir.exists()
                               or args.rewiring_dir.resolve() == args.output.resolve()):
         parser.error("--rewiring-dir requires --mode residual and a new, separate directory")
@@ -94,6 +127,9 @@ def main():
         parser.error("--posthoc-dir requires --mode direct and a new directory")
     direct_rows = []
     data, roles = inputs(args.batches, args.members, args.mode)
+    if args.mode == "original":
+        data, roles = recorded_members(data, roles, pd.read_csv(
+            args.yam_audit, dtype={"id": str}, float_precision="round_trip"))
     results = []
     for month, group in roles.groupby("month", sort=True):
         cutoff = pd.Timestamp(month + "-01")
@@ -113,13 +149,16 @@ def main():
             if loss.shape != (len(test),) or not np.isfinite(loss).all():
                 raise ValueError("Invalid prediction vector")
             results.append(dict(month=month, model=label, seed=seed, n=len(test), mae_min=loss.mean()))
+            if args.mode == "original":
+                results[-1]["train_n"] = len(train)
             if args.posthoc_dir:
                 direct_rows.append(test[["id", "mes_production_date", "source_n"]].assign(
                     model=label, seed=seed, outcome=test[TARGET], prediction=np.asarray(values)))
     if args.posthoc_dir:
         from analysis.evaluation.batch_contrasts import write_tables
         write_tables(pd.concat(direct_rows, ignore_index=True), args.posthoc_dir)
-    pd.DataFrame(results).to_csv(args.output, index=False, mode="x")
+    summary = original_summary(results) if args.mode == "original" else pd.DataFrame(results)
+    summary.to_csv(args.output, index=False, mode="x")
     if exchange_rows is not None:
         from analysis.graph_models.rewiring import write_tables
         write_tables(pd.concat(exchange_rows, ignore_index=True), args.rewiring_dir)
